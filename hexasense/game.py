@@ -1,9 +1,9 @@
-"""Two games played with the leader arm. Only the leader arm is opened; its trigger and wrist-roll motors are powered for haptics.
+"""Arm Blaster, a shooting game played with the leader arm. Only the leader arm is opened; its trigger and wrist-roll motors are powered for haptics.
 
     conda run -n lerobot --no-capture-output python -m hexasense.game
 
-Then open http://localhost:8790 (Arm Runner) or http://localhost:8790/shooter (Arm Blaster).
-Without an arm (or without lerobot) they still run on the keyboard or mouse.
+Then open http://localhost:8790.
+Without an arm (or without lerobot) it still runs on the keyboard or mouse.
 """
 
 import argparse
@@ -16,7 +16,7 @@ from pathlib import Path
 
 from hexasense import haptics
 
-PAGES = {"/": "game.html", "/shooter": "shooter.html"}
+PAGES = {"/": "shooter.html"}
 state = {"ok": False, "error": "connecting to the leader arm"}
 wanted = (haptics.OFF, 0.0)  # what the page last asked of the trigger, and when
 stop = threading.Event()
@@ -116,7 +116,7 @@ reader = threading.Thread(target=read_leader, daemon=True)
 reader.start()
 for sig in (signal.SIGTERM, signal.SIGHUP):  # stop like Ctrl+C, so the trigger is switched off
     signal.signal(sig, signal.default_int_handler)
-print(f"Arm Runner http://localhost:{args.port}   Arm Blaster http://localhost:{args.port}/shooter   (Ctrl+C to quit)")
+print(f"Arm Blaster http://localhost:{args.port}   (Ctrl+C to quit)")
 try:
     server.serve_forever()
 except KeyboardInterrupt:

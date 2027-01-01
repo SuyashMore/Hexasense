@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HexaSense: adaptive triggers on an SO-101 arm</title>
+<meta name="description" content="PlayStation-style haptic triggers using only the servos of an SO-101 leader arm.">
+<style>
+  body { font: 17px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1c1c1a; background: #fff; max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 2.1rem; margin: 0 0 4px; } h2 { margin: 44px 0 8px; font-size: 1.35rem; }
+  img { max-width: 100%; height: auto; border-radius: 8px; display: block; margin: 16px 0; }
+  figure { margin: 24px 0; } figcaption { font-size: .88rem; color: #666; }
+  a { color: #2a78d6; } code, pre { font-family: ui-monospace, Menlo, monospace; font-size: .9em; }
+  pre { background: #f4f4f2; padding: 14px; border-radius: 8px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; } td, th { border-bottom: 1px solid #e5e4e0; padding: 6px 8px; text-align: left; vertical-align: top; }
+  .sub { color: #666; margin-top: 0; }
+</style>
+</head>
+<body>
+<h1>HexaSense</h1>
+<p class="sub">Adaptive triggers on an SO-101 leader arm, using nothing but its own six servos.</p>
+<p>An SO-101 <em>leader</em> arm is normally a controller for another robot: you move it and a second arm copies you. Here it is a game controller instead. Its gripper is the trigger, and the gripper's servo pushes back, so each gun feels different, a bit like a PlayStation DualSense. <a href="https://github.com/SuyashMore/hexasense">Code on GitHub</a>.</p>
+<img src="img/blaster.png" alt="Arm Blaster: aliens over a night skyline, a rocket leaving the cannon">
+
+<h2>The hardware</h2>
+<figure>
+<img src="img/arm.png" alt="3D render of the SO-101 arm">
+<figcaption>Render of the SO-101 model by TheRobotStudio (Apache 2.0). It shows the follower's jaws; the leader has a trigger handle in their place.</figcaption>
+</figure>
+<p>Every joint is a Feetech STS3215 servo that reports its position and can be given a target and a force limit. HexaSense powers only two of them: the <strong>gripper</strong> for the trigger, and <strong>wrist roll</strong> for a small rumble. The other four are only read, for aiming.</p>
+
+<h2>How it works</h2>
+<img src="img/system.svg" alt="The leader arm talks to a Python server over USB serial; the server talks to the browser game over local HTTP">
+<p>The game runs in the browser. About 25 times a second it tells a small Python server how the trigger should feel. The server works out the force at about 60 Hz, next to the motor, so the break is felt the moment your finger reaches it.</p>
+<p>The trick is the servo's force limit. The motor is asked to sit at the rest position, and the limit decides how hard it insists. A low limit is a light spring. Raising it as you squeeze builds resistance. Dropping it suddenly is the click of a trigger breaking. Moving the target for a moment is recoil.</p>
+<img src="img/pull-cycle.svg" alt="One pull: rest, take-up, break, release">
+<img src="img/trigger-curves.svg" alt="Force curves: the pistol builds a wall then snaps; rockets, scatter shot and laser stay much lighter">
+<table>
+<tr><th>Gun</th><th>What you feel</th></tr>
+<tr><td>Pistol</td><td>Resistance climbs into a wall, snaps through, one kick</td></tr>
+<tr><td>Rapid fire</td><td>Pull fully, then a tick per bullet for up to 4 seconds of one hold</td></tr>
+<tr><td>Rockets</td><td>Fires only when fully closed, with a heavy kick</td></tr>
+<tr><td>Scatter shot</td><td>Heavy all the way, then it gives</td></tr>
+<tr><td>Laser</td><td>Stiffens as it heats, with a wrist rumble and no recoil</td></tr>
+</table>
+
+<h2>Keeping the motors safe</h2>
+<p>A guard on each powered servo rests it for at least 5 seconds when any of these happens:</p>
+<table>
+<tr><th>Check</th><th>Limit</th></tr>
+<tr><td>Temperature</td><td>50 °C, resuming at 45 °C</td></tr>
+<tr><td>Current</td><td>about 0.65 A, smoothed over a second</td></tr>
+<tr><td>Effort</td><td>average force above 25% of full, over about 8 seconds</td></tr>
+<tr><td>Supply voltage</td><td>outside 4.2 to 6.0 V</td></tr>
+<tr><td>Motor status</td><td>any reported fault</td></tr>
+</table>
+<p>Moving effects also stop after 4 seconds, and the motors go limp if the page stops asking. Only volatile registers are written, so the servos' stored protection settings are never changed. These limits were set on one 5 V arm; check them before using other hardware.</p>
+
+<h2>What went wrong along the way</h2>
+<ul>
+<li><strong>Too strong.</strong> The first forces were far too much for a trigger. It only needs a little resistance.</li>
+<li><strong>A weak spring never comes home.</strong> At a force limit of 50 the trigger did not return; 60 only just managed. It is 70.</li>
+<li><strong>Recoil pulls the trigger for you.</strong> A kick could throw the trigger open far enough to look like letting go, so the ticking stopped. The trigger now has to stay open for a quarter of a second.</li>
+</ul>
+<p><strong>Still open:</strong> that last fix and the current rapid-fire kick have not been tried on the real trigger. The motor also reported a low supply voltage (3.7 to 4.0 V) twice in one round, cause unknown.</p>
+
+<h2>The game</h2>
+<p><strong>Arm Blaster:</strong> swing and lift the arm to aim, squeeze to shoot, and shoot the glowing orbs for other guns.</p>
+<img src="img/title.png" alt="Arm Blaster title screen">
+<p>The screenshots were taken with the mouse version, without an arm.</p>
+
+<h2>Run it</h2>
+<p>You need a calibrated SO-101 leader and an environment with <a href="https://github.com/huggingface/lerobot">LeRobot</a>. Keep the arm clear: this drives real motors.</p>
+<pre>git clone https://github.com/SuyashMore/hexasense
+cd hexasense
+export LEADER_PORT=/dev/tty.usbmodemXXXX
+python -m hexasense.game</pre>
+<p>Then open <code>http://localhost:8790</code>. Without an arm it plays with the mouse.</p>
+<p class="sub">A hobby project, not affiliated with Sony. PlayStation and DualSense are trademarks of Sony.</p>
+</body>
+</html>

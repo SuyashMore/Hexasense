@@ -1,11 +1,22 @@
 # HexaSense
 
-PlayStation-style haptic triggers on an SO-101 leader arm, with two small games to use them.
+PlayStation-style haptic triggers on an SO-101 leader arm, with a shooting game to use them.
+
+**[How it works, with diagrams](https://suyashmore.github.io/hexasense/)**
+
+![Arm Blaster](docs/img/blaster.png)
 
 - **Arm Blaster**: aim by moving the arm, shoot by squeezing the gripper. Each gun feels different: a wall-then-snap pistol, recoil on rockets and rapid fire, rising resistance and a wrist rumble on the laser.
-- **Arm Runner**: a lane runner steered with the arm.
 
 The haptics use only the arm's own Feetech STS3215 servos: the gripper motor is the trigger, and wrist roll adds the rumble.
+
+## How it works
+
+![The arm, the Python server and the browser game](docs/img/system.svg)
+
+The gripper servo is asked to sit at its rest position, and its force limit decides how hard it insists: a light spring, rising resistance, a sudden drop for the click, and a brief move of the target for recoil.
+
+![Trigger force curves](docs/img/trigger-curves.svg)
 
 ## Safety
 
@@ -30,7 +41,7 @@ Run from the repository root, in that environment:
 python -m hexasense.game
 ```
 
-Then open http://localhost:8790 (Arm Runner) or http://localhost:8790/shooter (Arm Blaster). Without an arm, both games still run on the keyboard or mouse.
+Then open http://localhost:8790. Without an arm, the game still runs on the keyboard or mouse.
 
 ## Arm Blaster controls
 
