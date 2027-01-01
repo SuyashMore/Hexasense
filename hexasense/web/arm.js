@@ -12,21 +12,24 @@ const FEEL = {
   laser:   { low: 10, high: 14, after: 10, pull: 5 },                                                                  // no recoil: it stiffens as it heats
 };
 // The kick of the whole gun. nose: degrees it rises, back: mm it jumps back, lift_force of 1000, lift_push: s at most.
-// The server works out which joints do that in the pose the arm is in (recoil.py).
+// The server works out which joints do that in the pose the arm is in (recoil.py). Every gun starts at the most the
+// server allows (the top of the website's sliders), so the kick can be felt. Lower a gun's numbers to soften it.
+const HARDEST = { nose: 14, back: 12, lift_force: 850, lift_push: 0.18 };
 const JOLT = {
-  pistol:  { nose: 6, back: 3, lift_force: 700, lift_push: 0.09 },     // a flip of the wrist
-  rapid:   { nose: 3, back: 1, lift_force: 520, lift_push: 0.06 },     // a tap for every bullet
-  spread:  { nose: 9, back: 6, lift_force: 800, lift_push: 0.12 },     // a shove
-  rockets: { nose: 12, back: 8, lift_force: 850, lift_push: 0.15 },    // the biggest
-  blast:   { nose: 9, back: 6, lift_force: 800, lift_push: 0.12 },     // the sidearm's charged shot
+  pistol:  { ...HARDEST },
+  rapid:   { ...HARDEST, lift_push: 0.12 },  // for every bullet: a longer push would skip every other one
+  spread:  { ...HARDEST },
+  rockets: { ...HARDEST },
+  blast:   { ...HARDEST },  // the sidearm's charged shot
 };
 const PUMP = { recoil: 5, push: 0.05 };
 const IDS = { pistol: 1, rapid: 2, spread: 3, rockets: 4, laser: 5, jammed: 6 };
 const save = (k, v) => { try { localStorage[k] = v; } catch { /* private window */ } };
 const load = (k, d) => { try { return localStorage[k] ?? d; } catch { return d; } };
 
-/** What the tuning panel changes: shares of the numbers above, 1 as they are. */
-export const tuneDefaults = () => ({ arm: { pistol: 1, rapid: 1, spread: 1, rockets: 1 }, resist: 1, recoil: 1, rumble: 1 });
+/** What the tuning panel changes: shares of the numbers above, 1 as they are. The trigger's kick starts at the panel's
+ * top (1.5); the server still clamps every number to its limits. */
+export const tuneDefaults = () => ({ arm: { pistol: 1, rapid: 1, spread: 1, rockets: 1 }, resist: 1, recoil: 1.5, rumble: 1 });
 export const tune = tuneDefaults();
 try { const t = JSON.parse(load("tune", "{}")); for (const k of ["resist", "recoil", "rumble"]) if (t[k] >= 0) tune[k] = t[k]; for (const g in tune.arm) if (t.arm?.[g] >= 0) tune.arm[g] = t.arm[g]; } catch { /* unreadable: keep the defaults */ }
 export const saveTune = () => save("tune", JSON.stringify(tune));

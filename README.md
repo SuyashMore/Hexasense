@@ -154,6 +154,8 @@ You need an assembled leader arm (the 5 V one), with its motor IDs set as in LeR
 
 ## Arm Blaster controls
 
+The arm recoil and the trigger's kick start at full strength. Hold the arm firmly. [Turn them down](#changing-how-it-feels) if it is too much.
+
 | Input | Action |
 |---|---|
 | Move the arm | Aim |
@@ -169,6 +171,27 @@ You need an assembled leader arm (the 5 V one), with its motor IDs set as in LeR
 | P | Pause |
 
 Each server run records the session to `runs/arm_blaster_log.jsonl`, overwriting the last one, for debugging the haptics.
+
+## Changing how it feels
+
+**While playing**, with the arm connected:
+
+| Key | What it changes |
+|---|---|
+| T | Sliders for each gun's arm recoil, trigger resistance, the trigger's kick and wrist rumble. Pull the trigger to try them |
+| `-` / `=` | All haptics weaker or stronger |
+| K | Arm recoil off or on |
+| H | All haptics off or on |
+
+The browser remembers these. **Reset** in the T panel returns to the defaults. Arm recoil is already at its ceiling at 100%, so its sliders only soften it.
+
+**In the code**, reload the page after editing `arm.js`, and restart the server after editing `haptics.py`:
+
+| To change | Edit |
+|---|---|
+| A gun's arm recoil | `JOLT` in `hexasense/web/arm.js`: `nose` (degrees, up to 14), `back` (mm, up to 12), `lift_force` (up to 850), `lift_push` (seconds, up to 0.18) |
+| A gun's trigger | `FEEL` in `hexasense/web/arm.js`: resistance (`low`, `high`, `after`), break point (`pull`) and the trigger's kick (`recoil`, `push`, `motion`) |
+| The ceilings and motor protection | The constants at the top of `hexasense/haptics.py`. These protect the motors, so change them with care |
 
 ## Code
 
