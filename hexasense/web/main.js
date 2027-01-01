@@ -10,7 +10,7 @@ import { GUNS, rocketModel } from "./guns.js";
 import { Effects } from "./fx.js";
 import * as tuning from "./tune.js";
 import * as posture from "./posture.js";
-import { arm, recentre, kick, throwBack, pumpTick, thump, note, settingsKey, needsFull, save, load, OPEN, FULL } from "./arm.js";
+import { arm, recentre, kick, throwBack, pumpTick, thump, note, settingsKey, needsFull, save, load, site, OPEN, FULL } from "./arm.js";
 import { wake, sfx } from "./sound.js";
 
 const $ = id => document.getElementById(id);
@@ -31,6 +31,7 @@ const ARSENAL = {  // wait: seconds between shots. reach: degrees of forgiveness
   laser:   { name: "HELIX", what: "BEAM RIFLE", color: "#ff5d78", wait: 0.14, reach: 1, scale: 0.118, pose: [0.225, -0.24, -0.43], back: 0, climb: 0 },
 };
 const CHARGE = 0.9;  // seconds of holding the sidearm's trigger for a charged blast
+const TOUCH = matchMedia("(pointer: coarse)").matches;
 let level = LEVELS[load("blasterLevel")] ? load("blasterLevel") : "chill";
 
 // ---- stage ----
@@ -346,7 +347,7 @@ function popup(at, words) {
   e.className = "pop num"; e.textContent = words; e.style.left = (p.x + 1) / 2 * W + "px"; e.style.top = (1 - p.y) / 2 * H + "px"; e.onanimationend = () => e.remove(); $("hud").append(e);
 }
 function hud() {
-  const playing = mode === "play";
+  const playing = mode === "play"; document.documentElement.classList.toggle("menu", !playing);
   for (const id of ["score", "combo", "shield", "gun", "cross"]) $(id).classList.toggle("off", !playing);
   $("card").classList.toggle("off", playing); $("name").classList.toggle("off", mode !== "title"); if (!playing) $("power").classList.add("off");
   if (playing) return;
@@ -355,9 +356,10 @@ function hud() {
   add("h1", { title: "Arm Blaster", over: "Pad lost", pause: "Paused", away: "Out of position" }[mode]);
   if (mode === "away") add("p", "The arm left its playing position, so the round is stopped. Your score is kept.");
   if (mode === "over") { add("p", `Score ${score.toLocaleString()}   ·   best ${best.toLocaleString()}   ·   wave ${wave}   ·   ${shots ? Math.round(hits / shots * 100) : 0}% on target`).style.whiteSpace = "pre"; }
+  else if (mode === "title" && site) { add("p", "Hold the landing pad. Each drone fires when the ring around it runs out, so drop it first."); add("p", TOUCH ? "Tap a drone to shoot it. Keep your finger down for the automatic and the beam." : "Aim with the mouse, click to shoot. Hold for the automatic and the beam."); add("p", "Shoot the floating bubbles for other guns. With a real arm, you would feel every shot."); }
   else if (mode === "title") { add("p", "Hold the landing pad. Each drone fires when the ring around it runs out, so drop it first."); add("p", "Shoot the floating bubbles for other guns. Rockets and the automatic only fire with the trigger pulled all the way in."); add("p", "Hold the sidearm's trigger to charge it, then let go."); }
-  if (mode !== "pause" && mode !== "away") { const l = add("div", "", "levels"); Object.keys(LEVELS).forEach((n, i) => { const e = document.createElement("span"); e.textContent = `${i + 1}  ${n}`; e.className = n === level ? "on" : ""; l.append(e); }); }
-  add("p", mode === "pause" ? "Press P to carry on" : !arm.ok ? "Click to start" : !steady ? "Move the arm into the start position" : mode === "away" ? "Squeeze to carry on" : "Squeeze to start", "go");
+  if (mode !== "pause" && mode !== "away") { const l = add("div", "", "levels"); Object.keys(LEVELS).forEach((n, i) => { const e = document.createElement("span"); e.textContent = `${i + 1}  ${n}`; e.className = n === level ? "on" : ""; e.onclick = () => { level = n; save("blasterLevel", n); hud(); }; for (const type of ["mousedown", "touchstart"]) e.addEventListener(type, x => x.stopPropagation()); l.append(e); }); }
+  add("p", mode === "pause" ? site ? `${TOUCH ? "Tap" : "Click"} to carry on` : "Press P to carry on" : !arm.ok ? TOUCH ? "Tap to start" : "Click to start" : !steady ? "Move the arm into the start position" : mode === "away" ? "Squeeze to carry on" : "Squeeze to start", "go");
 }
 $("ticks").innerHTML = [0, 90, 180, 270].map(a => `<path d="M0 -12V-21" transform="rotate(${a})"/>`).join("");
 let hudAt = 0;
@@ -373,14 +375,14 @@ function drawHud(dt) {
   const k = shoutLeft / shoutFull; $("shout").style.opacity = mode === "play" ? Math.min(1, k * 4) : 0; $("shout").style.transform = `translate(-50%, -50%) scale(${1 + Math.max(0, k - 0.88) * 3})`;
   if ((hudAt -= dt) > 0) return; hudAt = 0.05;
   const s = $("status"), set = (text, dim) => { const t = text + dim; if (s.dataset.t !== t) { s.dataset.t = t; s.textContent = text; const e = document.createElement("em"); e.textContent = dim; s.append(e); if (mode !== "play") hud(); } };
-  set(arm.ok ? arm.resting ? `Haptics resting: ${arm.resting}.` : "Arm connected." : `Mouse only: ${arm.error}.`, mode === "play" ? "" : `  T tune recoil · R recentre · [ ] aim speed ${arm.gain.toFixed(1)} · H haptics ${arm.haptics ? "on" : "off"} · K arm recoil ${arm.body ? "on" : "off"} · - = strength ${arm.strength.toFixed(1)} · Q next gun · P pause`);
+  set(arm.ok ? arm.resting ? `Haptics resting: ${arm.resting}.` : "Arm connected." : site ? "" : `Mouse only: ${arm.error}.`, mode === "play" ? "" : site ? TOUCH ? "" : "Q next gun · P pause · Esc leave" : `  T tune recoil · R recentre · [ ] aim speed ${arm.gain.toFixed(1)} · H haptics ${arm.haptics ? "on" : "off"} · K arm recoil ${arm.body ? "on" : "off"} · - = strength ${arm.strength.toFixed(1)} · Q next gun · P pause`);
   if (mode !== "play") return;
   $("score").firstChild.textContent = score.toLocaleString(); $("score").lastChild.textContent = `WAVE ${wave} · BEST ${best.toLocaleString()}`;
   $("combo").textContent = multiplier() > 1 ? `x${multiplier()}` : "";
   const sh = $("shield"); if (sh.children.length !== maxShield) sh.innerHTML = "<i></i>".repeat(maxShield); [...sh.children].forEach((e, i) => e.classList.toggle("on", i >= maxShield - shield)); sh.classList.toggle("low", shield <= 2);
   const extra = active.freeze; $("power").classList.toggle("off", !(gunSecs > 0 || extra)); $("power").style.setProperty("--c", extra ? "#9fd4ff" : g.color); $("power").firstChild.textContent = extra ? "DRONES FROZEN" : g.name; $("power").querySelector("i").style.width = (extra ? extra / 6 : gunSecs / (POWERS[gun]?.secs || 1)) * 100 + "%";
   $("gun").style.setProperty("--c", g.color); $("gun").querySelector("b").textContent = g.name;
-  $("gun").querySelector("small").textContent = gun === "laser" ? jammed ? "COOLING" : "HOLD TO BURN" : gun === "pistol" ? charge >= 1 ? "LET GO TO BLAST" : "HOLD TO CHARGE" : needsFull(gun) ? wait > 0.2 ? "LOADING" : "PULL ALL THE WAY" : g.what;
+  $("gun").querySelector("small").textContent = gun === "laser" ? jammed ? "COOLING" : "HOLD TO BURN" : gun === "pistol" ? charge >= 1 ? "LET GO TO BLAST" : "HOLD TO CHARGE" : needsFull(gun) ? wait > 0.2 ? "LOADING" : site ? gun === "rapid" ? "HOLD TO FIRE" : "READY" : "PULL ALL THE WAY" : g.what;
   const pull = arm.ok ? clamp(1 - arm.grip / OPEN, 0, 1) : held ? 1 : 0; $("gauge").firstChild.style.height = pull * 100 + "%"; $("gauge").lastChild.style.bottom = (needsFull(gun) ? 1 - FULL / OPEN : 9 / OPEN) * 100 + "%";
 }
 
@@ -414,10 +416,28 @@ function watchArm(dt) {
 
 // ---- mouse and keyboard ----
 addEventListener("mousemove", e => { mouse.x = e.clientX / W * 2 - 1; mouse.y = 1 - e.clientY / H * 2; });
-addEventListener("mousedown", () => { wake(); press("mouse"); }); addEventListener("mouseup", release);
+const resume = () => { if (site && mode === "pause") { mode = "play"; hud(); return true; } };
+addEventListener("mousedown", () => { wake(); if (!resume()) press("mouse"); }); addEventListener("mouseup", release);
+// A finger shoots where it lands. The view turns with the aim, so settle that first, on the drone under the finger if there is one.
+let finger = null;
+const pointAt = (t, first) => {
+  mouse.x = t.clientX / W * 2 - 1; mouse.y = 1 - t.clientY / H * 2;
+  if (!first || mode !== "play") return;
+  const p = V(), seen = o => p.copy(o.root.position).project(camera); let near = null, gap = 0.3;
+  for (const o of [...drones, ...pickups]) { seen(o); const d = Math.hypot((p.x - mouse.x) * camera.aspect, p.y - mouse.y); if (p.z < 1 && d < gap) { gap = d; near = o; } }
+  for (let i = 0; i < 8; i++) { if (near) { seen(near); mouse.x = clamp(p.x, -1, 1); mouse.y = clamp(p.y, -1, 1); } aim.x = mouse.x; aim.y = mouse.y; look(0); }
+};
+addEventListener("touchstart", e => { if (e.target.closest?.(".levels")) return; e.preventDefault(); if (finger !== null) return; const t = e.changedTouches[0]; finger = t.identifier; wake(); pointAt(t, true); if (!resume()) press("touch"); }, { passive: false });
+addEventListener("touchmove", e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === finger) pointAt(t); }, { passive: false });
+for (const type of ["touchend", "touchcancel"]) addEventListener(type, e => { for (const t of e.changedTouches) if (t.identifier === finger) { finger = null; release(); } });
+if (site) {
+  const pause = () => { if (mode === "play") { mode = "pause"; held = false; hud(); } };
+  addEventListener("blur", pause); document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+  addEventListener("keydown", e => { if (e.key === "Escape") parent.postMessage("leave", location.origin); });
+}
 addEventListener("keydown", e => {
   wake(); const k = e.key.toLowerCase();
-  if (k === "t" && !e.repeat) { if (arm.tuning) tuning.close(); else openTuning(); return; }
+  if (k === "t" && !e.repeat && !site) { if (arm.tuning) tuning.close(); else openTuning(); return; }
   if (arm.tuning) { if (k === "escape" || k === "p") tuning.close(); else if (k === " ") { e.preventDefault(); if (!e.repeat) press("key"); } return; }
   if (k === " ") { e.preventDefault(); if (!e.repeat) press("key"); }
   settingsKey(k); if (k === "r") recentre();

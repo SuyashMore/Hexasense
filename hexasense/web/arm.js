@@ -31,6 +31,7 @@ export const tune = tuneDefaults();
 try { const t = JSON.parse(load("tune", "{}")); for (const k of ["resist", "recoil", "rumble"]) if (t[k] >= 0) tune[k] = t[k]; for (const g in tune.arm) if (t.arm?.[g] >= 0) tune.arm[g] = t.arm[g]; } catch { /* unreadable: keep the defaults */ }
 export const saveTune = () => save("tune", JSON.stringify(tune));
 
+export const site = !!document.documentElement.dataset.site;  // played on the website: no game server, so no arm
 export const arm = {
   tuning: null,  // the gun being tuned while the panel is open
   ok: false, error: "connecting", resting: null, motors: {}, pose: null, centre: null, target: { x: 0, y: 0 }, pulled: false, grip: OPEN,
@@ -108,4 +109,4 @@ export function settingsKey(k) {
   else if (k === "[" || k === "]") { arm.gain = Math.min(2, Math.max(0.5, arm.gain + (k === "]" ? 0.1 : -0.1))); save("aimGain", arm.gain); }
 }
 export { save, load };
-poll(); sendFeel();
+if (!site) { poll(); sendFeel(); }

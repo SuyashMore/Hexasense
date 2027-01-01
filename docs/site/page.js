@@ -20,7 +20,7 @@ const sized = new ResizeObserver(list => list.forEach(({ target: c }) => { const
 let before = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - before) / 1000); before = now;
-  for (const p of pictures) if (p.seen && (!calm || p.dirty || p.busy)) { p.dirty = false; p.paint(p.g, dt); }
+  if (!$("arcade").open) for (const p of pictures) if (p.seen && (!calm || p.dirty || p.busy)) { p.dirty = false; p.paint(p.g, dt); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -52,6 +52,18 @@ for (const d of document.querySelectorAll("#dials .card")) {
   v.onended = () => { if (!calm) { pick(order[(now + 1) % order.length]); play(); } };
   picture(v, () => { $("clips").children[now].lastChild.style.transform = `scaleX(${v.duration ? v.currentTime / v.duration : 0})`; });
   v.muted = true; pick(order[0]); new IntersectionObserver(([e]) => { seenIt = e.isIntersecting; if (seenIt) play(); else v.pause(); }, { threshold: 0.35 }).observe(v);
+}
+
+// ---- the game, over the whole window; the page rests while it is open ----
+{
+  const box = $("arcade"), leave = () => box.close();
+  $("play").onclick = e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || !box.showModal) return;  // a new tab still works
+    e.preventDefault(); const f = Object.assign(document.createElement("iframe"), { src: "play/", title: "Arm Blaster", allow: "autoplay" });
+    f.onload = () => f.contentWindow?.focus(); box.prepend(f); box.showModal(); document.body.style.overflow = "hidden";
+  };
+  box.querySelector("button").onclick = leave; box.onclose = () => { box.querySelector("iframe")?.remove(); document.body.style.overflow = ""; $("play").focus({ preventScroll: true }); };
+  addEventListener("message", e => { if (e.origin === location.origin && e.data === "leave") leave(); });
 }
 
 // ---- the drawings ----

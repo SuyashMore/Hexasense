@@ -44,6 +44,8 @@
   #tune .row { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 5px 8px; margin: 0 -8px; border-radius: 6px; font-size: 13px; } #tune .row.on { background: #27d8ff24; } #tune output { font-variant-numeric: tabular-nums; opacity: .8; }
   #tune input { grid-column: 1 / -1; width: 100%; margin: 3px 0; accent-color: var(--c); } #tune .hint { margin: 14px 0 10px; font-size: 12px; font-weight: 500; opacity: .85; }
   #tune .foot { display: flex; gap: 8px; } #tune button { flex: 1; padding: 8px 0; font: inherit; font-size: 13px; color: inherit; background: #ffffff1c; border: 0; border-radius: 6px; } #tune button:hover { background: #ffffff33; } #tune :focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+  .menu, .menu body { cursor: default; touch-action: none; } #card .levels span { pointer-events: auto; cursor: pointer; }
+  html { touch-action: none; overscroll-behavior: none; -webkit-touch-callout: none; -webkit-user-select: none; }
   .off { display: none !important; }
 </style>
 <script type="importmap">{ "imports": { "three": "./three/three.module.js", "three/addons/": "./three/addons/" } }</script>

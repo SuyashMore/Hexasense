@@ -14,6 +14,8 @@ The sub machine gun and the shotgun on the real arm, slowed 7× and 5×. Orange:
 
 ![Arm Blaster](docs/img/blaster.jpg)
 
+**[Play it in your browser](https://suyashmore.github.io/Hexasense/#game)** with a mouse or a finger; no arm needed.
+
 **Arm Blaster** runs in the browser with [three.js](https://threejs.org): aim by moving the arm, shoot by squeezing the gripper, and hold a rooftop landing pad against drones. The five guns are modelled in code, and the trigger on screen moves with the real one.
 
 ## What you feel
@@ -116,6 +118,7 @@ Each server run records the session to `runs/arm_blaster_log.jsonl`, overwriting
 | `hexasense/web/arm.js` | How each gun feels: the table to tune |
 | `hexasense/web/guns.js`, `kit.js` | The gun models and the small modelling kit they are built with |
 | `hexasense/web/main.js`, `world.js`, `fx.js`, `sound.js` | The game, the city and drones, effects, sound |
+| `docs/play/` | The same game for the website, copied there by `tools/make_play.py` |
 | `hexasense/web/three/` | three.js 0.188 (MIT), included so the game works offline |
 | `docs/` | The site. Its line drawings come from `tools/make_wireframes.py` |
 

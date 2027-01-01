@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html data-site="1" lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arm Blaster</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --c: #27d8ff; --ink: #e9f2ff; }
+  html, body { margin: 0; height: 100%; background: #06070d; overflow: hidden; color: var(--ink); font: 600 14px/1.35 "Avenir Next", "Segoe UI", system-ui, sans-serif; cursor: none; user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 8px #000a; }
+  #hud > * { position: absolute; }
+  .num { font-variant-numeric: tabular-nums; }
+  #score { left: 24px; top: 18px; } #score b { font-size: 38px; font-weight: 800; line-height: 1; letter-spacing: .01em; display: block; } #score span { opacity: .75; letter-spacing: .08em; font-size: 12px; }
+  #shield { right: 24px; top: 24px; display: flex; gap: 6px; } #shield i { width: 22px; height: 12px; transform: skewX(-20deg); background: #ffffff1f; transition: background .2s; } #shield i.on { background: #46e6a0; box-shadow: 0 0 12px #46e6a088; } #shield.low i.on { background: #ff4560; box-shadow: 0 0 14px #ff4560aa; }
+  #combo { left: 24px; top: 88px; font-size: 20px; font-weight: 800; color: #ffc53d; }
+  #power { left: 50%; top: 20px; transform: translateX(-50%); width: min(300px, 40vw); text-align: center; letter-spacing: .14em; font-weight: 800; font-size: 13px; }
+  .bar { height: 4px; background: #ffffff22; margin-top: 7px; border-radius: 2px; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--c); width: 100%; }
+  #gun { left: 24px; bottom: 58px; display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 14px; }
+  #gun b { display: block; font-size: 26px; font-weight: 800; letter-spacing: .06em; line-height: 1; } #gun small { font-size: 12px; opacity: .8; letter-spacing: .08em; }
+  #gauge { position: relative; width: 12px; height: 104px; background: #0a0f1ac0; border: 1px solid #ffffff3a; border-radius: 7px; overflow: hidden; } #gauge i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--c); } #gauge u { position: absolute; left: 0; right: 0; height: 2px; background: #fff; }
+  #status { left: 24px; bottom: 22px; font-size: 12px; opacity: .85; max-width: 60vw; } #status em { font-style: normal; opacity: .7; }
+  #shout { left: 50%; top: 27%; transform: translate(-50%, -50%); text-align: center; font-size: clamp(30px, 5.4vw, 66px); font-weight: 800; letter-spacing: .04em; line-height: 1.05; opacity: 0; white-space: nowrap; } #shout small { display: block; font-size: .3em; letter-spacing: .14em; margin-top: .4em; color: var(--ink); }
+  #cross { left: 0; top: 0; width: 0; height: 0; } #cross svg { position: absolute; left: -60px; top: -60px; overflow: visible; filter: drop-shadow(0 0 3px #000); }
+  #hurt { inset: 0; opacity: 0; box-shadow: inset 0 0 190px 40px #ff1f3f; }
+  .pop { font-weight: 800; font-size: 20px; transform: translate(-50%, -50%); animation: pop .9s ease-out forwards; } @keyframes pop { from { opacity: 1; margin-top: 0; } 60% { opacity: 1; } to { opacity: 0; margin-top: -56px; } }
+  #card { inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; padding: 0 clamp(24px, 6vw, 90px) clamp(64px, 11vh, 120px); background: linear-gradient(0deg, #05060cf2 0%, #05060c99 36%, #05060c00 66%); }
+  #card h1 { font-size: clamp(44px, 9vw, 112px); line-height: .92; margin: 0 0 14px; font-weight: 800; letter-spacing: -.015em; } #card p { margin: 0 0 6px; font-size: clamp(14px, 1.5vw, 18px); font-weight: 500; max-width: 46em; } #card .go { margin-top: 18px; font-weight: 800; font-size: clamp(17px, 2vw, 24px); color: var(--c); } #card .levels { margin-top: 14px; display: flex; gap: 10px; font-size: 13px; letter-spacing: .06em; } #card .levels span { padding: 6px 12px; border: 1px solid #ffffff38; border-radius: 4px; opacity: .7; } #card .levels .on { border-color: var(--c); opacity: 1; background: #27d8ff22; }
+  #name { right: clamp(24px, 6vw, 90px); top: 24px; text-align: right; } #name b { font-size: 26px; letter-spacing: .08em; font-weight: 800; display: block; }
+  #hud.tuning #card, #hud.tuning #name { display: none; }
+  #motors { right: 24px; top: 46px; display: grid; gap: 3px; font-size: 11px; } #motors div { display: grid; grid-template-columns: 54px 60px 30px; align-items: center; gap: 6px; opacity: .7; } #motors span { text-align: right; }
+  #motors u { height: 5px; background: #ffffff22; border-radius: 3px; overflow: hidden; } #motors i { display: block; height: 100%; background: #46e6a0; } #motors .hot { opacity: 1; } #motors .hot i { background: #ffb03d; } #motors .limp { opacity: 1; color: #ff8a98; } #motors .limp i { background: #ff3d4f; } #motors b { font-weight: 800; }
+  #limp, #warn, #muted { left: 50%; transform: translateX(-50%); text-align: center; padding: 9px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; text-shadow: none; width: max-content; max-width: calc(100vw - 48px); box-sizing: border-box; z-index: 2; } #limp b, #warn b, #muted b { display: block; font-size: 15px; font-weight: 800; }
+  #muted { top: 62px; background: #2b3650f2; } #hud.posing #muted { left: 24px; top: 24px; transform: none; }
+  #limp { top: 62px; background: #b3162aee; } #warn { top: 42%; background: #ffb03df2; color: #1a1002; }
+  #posture { right: 24px; top: 24px; width: min(290px, 48vw); box-sizing: border-box; padding: 12px 16px; background: #0a0f1ae6; border: 2px solid #ffb03d; border-radius: 10px; } #posture.good { border-color: #46e6a0; }
+  #posture h2 { margin: 0; font-size: 17px; font-weight: 800; color: #ffc875; } #posture.good h2 { color: #46e6a0; } #posture svg { display: block; width: 100%; } #posture ul { list-style: none; margin: 4px 0 0; padding: 0; font-size: 13px; } #posture li { display: flex; justify-content: space-between; color: #ffc875; } #posture li.ok { color: #8fb8a6; } #posture li b { font-weight: 700; } #posture p { margin: 8px 0 0; font-size: 11px; font-weight: 500; opacity: .75; }
+  #hud.posing #limp { left: 24px; top: 24px; transform: none; max-width: calc(100vw - min(290px, 48vw) - 72px); }
+  #hud.posing #name, #hud.posing #motors { display: none; } #hud.posing #card { padding-right: min(338px, 54vw); } #hud.posing #card h1 { font-size: clamp(34px, 6.5vw, 84px); }
+  @media (max-width: 760px), (max-height: 640px) { #hud.posing #card p:not(.go) { display: none; } }
+  #tune { position: fixed; right: 24px; top: 24px; width: min(300px, calc(100vw - 48px)); max-height: calc(100vh - 48px); overflow: auto; box-sizing: border-box; padding: 16px 18px; background: #0a0f1aee; border: 1px solid #ffffff2a; border-radius: 10px; cursor: default; }
+  #tune h2 { margin: 0 0 8px; font-size: 16px; font-weight: 800; } #tune h2:not(:first-child) { margin-top: 16px; }
+  #tune .row { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 5px 8px; margin: 0 -8px; border-radius: 6px; font-size: 13px; } #tune .row.on { background: #27d8ff24; } #tune output { font-variant-numeric: tabular-nums; opacity: .8; }
+  #tune input { grid-column: 1 / -1; width: 100%; margin: 3px 0; accent-color: var(--c); } #tune .hint { margin: 14px 0 10px; font-size: 12px; font-weight: 500; opacity: .85; }
+  #tune .foot { display: flex; gap: 8px; } #tune button { flex: 1; padding: 8px 0; font: inherit; font-size: 13px; color: inherit; background: #ffffff1c; border: 0; border-radius: 6px; } #tune button:hover { background: #ffffff33; } #tune :focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+  .menu, .menu body { cursor: default; touch-action: none; } #card .levels span { pointer-events: auto; cursor: pointer; }
+  html { touch-action: none; overscroll-behavior: none; -webkit-touch-callout: none; -webkit-user-select: none; }
+  .off { display: none !important; }
+</style>
+<script type="importmap">{"imports": {"three": "./three/three.module.js", "three/addons/": "./three/addons/", "./arm.js": "./arm.js?v=5bbb0dff", "./fx.js": "./fx.js?v=5bbb0dff", "./guns.js": "./guns.js?v=5bbb0dff", "./kit.js": "./kit.js?v=5bbb0dff", "./main.js": "./main.js?v=5bbb0dff", "./posture.js": "./posture.js?v=5bbb0dff", "./sound.js": "./sound.js?v=5bbb0dff", "./tune.js": "./tune.js?v=5bbb0dff", "./world.js": "./world.js?v=5bbb0dff"}}</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud">
+  <div id="hurt"></div>
+  <div id="play" style="position:absolute;inset:0" class="off"></div>
+  <div id="score" class="num"><b>0</b><span></span></div><div id="combo"></div><div id="shield"></div>
+  <div id="power"><span></span><div class="bar"><i></i></div></div>
+  <div id="gun"><div><b></b><small></small></div><div id="gauge"><i></i><u></u></div></div>
+  <div id="shout"></div>
+  <div id="cross"><svg width="120" height="120" viewBox="-60 -60 120 120" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round">
+    <g id="ticks"></g><circle id="arc" r="34" stroke-width="4" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90)"/><circle r="1.9" fill="#fff" stroke="none"/>
+    <g id="mark" opacity="0" stroke-width="3.4"><path d="M9 9L18 18M-9 9L-18 18M9 -9L18 -18M-9 -9L-18 -18"/></g></svg></div>
+  <div id="name"><b></b><span></span></div>
+  <div id="card"></div>
+  <div id="motors" class="off"></div><div id="limp" class="off"><b></b><span></span></div>
+  <div id="muted" class="off"><b>HAPTICS ARE OFF</b>Press H to turn them on</div>
+  <div id="warn" class="off"><b>GET BACK IN POSITION</b>The round is about to stop</div>
+  <div id="posture" class="off"></div>
+  <div id="status"></div>
+</div>
+<script type="module" src="main.js?v=5bbb0dff"></script>
+</body>
+</html>
