@@ -18,7 +18,7 @@ The real arm, its trigger reading live, and the game it is playing. The last sho
 
 | Effect | Motors | How it works |
 |---|---|---|
-| Trigger | Gripper | A light spring, rising resistance, a snap as the shot breaks, a tick for every bullet |
+| Trigger | Gripper (the trigger on a leader arm) | A light spring, rising resistance, a snap as the shot breaks, a tick for every bullet |
 | Rumble | Wrist roll | A small shake for beams, blasts and hits |
 | Recoil | Shoulder, elbow, wrist flex | Inverse kinematics finds the joint turns that throw the gun's nose up from the pose you are holding |
 
@@ -114,6 +114,6 @@ Tests run without an arm: `python -m unittest discover tests`. Redraw the diagra
 
 Work in progress. It has been played for several rounds, on one real arm.
 
-The arm in the drawings is made from TheRobotStudio's [SO-101 model](https://github.com/TheRobotStudio/SO-ARM100) (Apache 2.0). It shows the follower's jaws; the leader has a handle and a trigger in their place.
+The arm in the drawings is made from TheRobotStudio's [SO-101 model](https://github.com/TheRobotStudio/SO-ARM100) (Apache 2.0).
 
 A hobby project, not affiliated with Sony. PlayStation and DualSense are trademarks of Sony.

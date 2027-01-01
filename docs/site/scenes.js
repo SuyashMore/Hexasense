@@ -12,7 +12,7 @@ const noise = i => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v
 const alpha = (c, a) => `rgba(${hexes(c).join()},${clamp(a)})`;
 const FONT = '"Outfit", "Avenir Next", "Segoe UI", system-ui, sans-serif';
 
-export const HOLD = { shoulder_pan: 0, shoulder_lift: -22, elbow_flex: 14, wrist_flex: 4, wrist_roll: 0, gripper: 40 };
+export const HOLD = { shoulder_pan: 0, shoulder_lift: -8, elbow_flex: 38, wrist_flex: 51, wrist_roll: 0, gripper: 40 };  // the start position, a little higher
 const LIFT = ["shoulder_lift", "elbow_flex", "wrist_flex"];
 
 /** How far through its turn a joint is, `t` seconds after the shot: the wrist goes first, the shoulder follows, a hand brings both back. */
@@ -65,10 +65,10 @@ function halo(g, x, y, radius, t, color) {
     g.strokeStyle = alpha(color[(i * 3 / n | 0) % 3], 0.25 + 0.6 * wave); g.lineWidth = r * 1.1; g.stroke();
   }
 }
-function word(g, text, show, y, tall, weight = 600, color = INK) {
+function word(g, text, show, y, tall, right = false) {  // right: kept to the right half, where a close-up leaves room
   if (show <= 0) return; const [w, h] = size(g); g.save(); let px = h * tall;
-  g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${weight} ${px}px ${FONT}`; px *= Math.min(1, w * 0.9 / g.measureText(text).width); g.font = `${weight} ${px}px ${FONT}`;
-  g.globalAlpha = show; g.fillStyle = color; g.fillText(text, w / 2, h * y + (1 - show) * h * 0.04); g.restore();
+  g.textAlign = right ? "right" : "center"; g.textBaseline = "middle"; g.font = `600 ${px}px ${FONT}`; px *= Math.min(1, w * (right ? 0.42 : 0.9) / g.measureText(text).width); g.font = `600 ${px}px ${FONT}`;
+  g.globalAlpha = show; g.fillStyle = INK; g.fillText(text, w * (right ? 0.97 : 0.5), h * y + (1 - show) * h * 0.04); g.restore();
 }
 function tag(g, cam, at, text, show, side = 1, up = 90) {
   if (show <= 0) return; const [w, h] = size(g), r = unitOf(g), p = project(cam, at, w, h); g.save(); g.globalAlpha = show; g.strokeStyle = g.fillStyle = INK; g.lineWidth = r * 1.2;
@@ -86,14 +86,14 @@ const aspect = g => g.canvas.width / g.canvas.height;
 // ---- the film: one beat for each thing the arm does ----
 export const BEATS = [
   { name: "Aim", from: 0, to: 2.6, note: "All six joints are read up to 100 times a second. Where the arm points, the gun points." },
-  { name: "Resist", from: 2.6, to: 5.6, note: "The gripper's servo pushes against your finger, harder and harder, then lets go as the shot breaks." },
+  { name: "Resist", from: 2.6, to: 5.6, note: "The trigger's servo pushes against your finger, harder and harder, then lets go as the shot breaks." },
   { name: "Rumble", from: 5.6, to: 7.8, note: "The wrist shakes by up to 4 degrees for beams, blasts and hits. It is drawn larger here." },
   { name: "Recoil", from: 7.8, to: 11, note: "Shoulder, elbow and wrist throw the gun's nose up and back, then go limp again." },
   { name: "HexaSense", from: 11, to: 13, note: "Five motors push back. The sixth, in the base, is only read." },
 ];
 const SHOTS = [  // where the camera is, as [time, at x y z, distance-independent size, angle, height]
-  [0, 0.14, 0, 0.17, 0.52, -1.0, 0.3], [2.3, 0.14, 0, 0.17, 0.5, -1.2, 0.26], [3.2, 0.3, 0, 0.245, 0.27, -1.02, 0.34], [5.2, 0.31, 0, 0.245, 0.25, -0.9, 0.3],
-  [6.1, 0.26, 0, 0.245, 0.33, -0.72, 0.2], [7.5, 0.26, 0, 0.245, 0.31, -0.84, 0.24], [8.3, 0.17, 0, 0.18, 0.48, -1.5, 0.12], [10.7, 0.17, 0, 0.18, 0.46, -1.4, 0.14], [11.5, 0.13, 0, 0.17, 0.6, -1.0, 0.24], [13, 0.14, 0, 0.17, 0.52, -1.0, 0.3]];
+  [0, 0.12, 0, 0.13, 0.5, -1.0, 0.3], [2.3, 0.12, 0, 0.13, 0.48, -1.2, 0.26], [3.2, 0.22, 0, 0.07, 0.24, -1.15, 0.24], [5.2, 0.225, 0, 0.07, 0.22, -1.02, 0.2],
+  [6.1, 0.18, 0, 0.11, 0.31, -0.8, 0.3], [7.5, 0.18, 0, 0.11, 0.29, -0.95, 0.34], [8.3, 0.14, 0, 0.14, 0.42, -1.5, 0.12], [10.7, 0.14, 0, 0.14, 0.4, -1.4, 0.14], [11.5, 0.11, 0, 0.14, 0.54, -1.0, 0.24], [13, 0.12, 0, 0.13, 0.5, -1.0, 0.3]];
 const BANG = [8.5, 9.25, 10.0], HEAVY = { nose: 12, back: 8 };
 function pose(t) {
   const aim = ease(span(t, 0, 0.3)) * (1 - ease(span(t, 2.2, 2.7))), a = { ...HOLD };
@@ -113,26 +113,26 @@ export function film(g, arm, t) {
   const on = { gripper: [TRIGGER, span(t, 2.9, 3.2) * (1 - span(t, 5.2, 5.6))], wrist_roll: [RUMBLE, span(t, 5.8, 6.1) * (1 - span(t, 7.4, 7.8))] }, back = span(t, 8.2, 8.5) * (1 - span(t, 10.8, 11.1)), all = span(t, 11.2, 11.6) * (1 - span(t, 12.6, 13));
   for (const j of LIFT) on[j] = [RECOIL, Math.max(back, all)];
   on.gripper[1] = Math.max(on.gripper[1], all); on.wrist_roll[1] = Math.max(on.wrist_roll[1], all);
-  const now = arm(pose(t), j => on[j]?.[1] > 0 ? lit(...on[j]) : null), tip = now.tip;
+  const now = arm(pose(t), j => on[j]?.[1] > 0 ? lit(...on[j]) : null), tip = now.finger;
   floor(g, cam);
-  word(g, beat.name === "HexaSense" ? beat.name : beat.name.toUpperCase(), show, beat.name === "HexaSense" ? 0.14 : 0.19, { HexaSense: 0.17, Recoil: 0.25, Aim: 0.27 }[beat.name] || 0.22);
+  word(g, beat.name === "HexaSense" ? beat.name : beat.name.toUpperCase(), show, beat.name === "HexaSense" ? 0.14 : 0.19, { HexaSense: 0.17, Recoil: 0.25, Aim: 0.27 }[beat.name] || 0.22, beat.name === "Resist" || beat.name === "Rumble");
 
   if (beat.name === "Aim") {  // the path the hand drew, and what it points at
-    g.lineWidth = unitOf(g) * 1.6; for (let k = 0; k < 34; k++) { const q = t - k * 0.022; if (q < 0.05) break; const a = project(cam, arm(pose(q)).tip, w, h), b = project(cam, arm(pose(q - 0.022)).tip, w, h); g.strokeStyle = alpha(INK, (1 - k / 34) * show * 0.7); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
+    g.lineWidth = unitOf(g) * 1.6; for (let k = 0; k < 34; k++) { const q = t - k * 0.022; if (q < 0.05) break; const a = project(cam, arm(pose(q)).muzzle, w, h), b = project(cam, arm(pose(q - 0.022)).muzzle, w, h); g.strokeStyle = alpha(INK, (1 - k / 34) * show * 0.7); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
   }
   if (beat.name === "Resist") {
-    const tight = ease(span(t, 3.1, 4.6)), gone = span(t, 4.75, 4.9), end = [tip[0] - 0.02, 0.24, 0.34];
+    const tight = ease(span(t, 3.1, 4.6)), gone = span(t, 4.75, 4.9), end = [tip[0] + 0.2, 0.1, tip[2] + 0.13];
     strands(g, cam, tip, end, { tight, t, color: TRIGGER, from: gone, to: ease(span(t, 2.9, 3.5)), fade: 1 - gone, spread: 0.075, count: 44 });
   }
-  if (beat.name === "Recoil" || (t > 8 && t < 11)) for (const b of BANG) if (t > b - 0.02 && t < b + 0.7) { const k = span(t, b, b + 0.6), x = kicked(HOLD, HEAVY, 0), f = arm(x).tip; strands(g, cam, f, [f[0] + 0.3, f[1], f[2] + 0.02], { t: t * 2, color: RECOIL, from: Math.max(0, k * 1.6 - 0.6), to: 1 - (1 - k) ** 3, fade: 1 - k, spread: 0.06, count: 40, out: 1, turns: 0.3 }); }
+  if (beat.name === "Recoil" || (t > 8 && t < 11)) for (const b of BANG) if (t > b - 0.02 && t < b + 0.7) { const k = span(t, b, b + 0.6), f = arm(HOLD).muzzle; strands(g, cam, f, [f[0] + 0.3, f[1], f[2] + 0.02], { t: t * 2, color: RECOIL, from: Math.max(0, k * 1.6 - 0.6), to: 1 - (1 - k) ** 3, fade: 1 - k, spread: 0.06, count: 40, out: 1, turns: 0.3 }); }
   if (back) { const rest = arm(HOLD); draw(g, cam, rest.parts.map(p => ({ ...p, fill: "#ffffff", line: undefined })), { ink: 0.14 * back }); }
   if (all > 0) { const c = project(cam, [0.14, 0, 0.17], w, h); halo(g, ...c, h * 0.37, t - 11.2, [TRIGGER, RUMBLE, RECOIL]); }
   draw(g, cam, now.parts);
-  if (beat.name === "Aim") { const d = [tip[0] + 0.12, tip[1] + Math.tan(pose(t).shoulder_pan * Math.PI / 180) * 0.12, tip[2]], p = project(cam, d, w, h), r = unitOf(g); g.strokeStyle = alpha(INK, show); g.lineWidth = 1.6 * r; hexagon(g, ...p, 20 * r, t); g.stroke(); hexagon(g, ...p, 4 * r); g.stroke(); }
+  if (beat.name === "Aim") { const d = now.muzzle.map((v, i) => v + now.aim[i] * 0.1), p = project(cam, d, w, h), r = unitOf(g); g.strokeStyle = alpha(INK, show); g.lineWidth = 1.6 * r; hexagon(g, ...p, 20 * r, t); g.stroke(); hexagon(g, ...p, 4 * r); g.stroke(); }
   if (beat.name === "Resist") shatter(g, cam, tip, t - 4.75, TRIGGER, { reach: 0.1 });
-  if (beat.name === "Rumble") { const buzz = span(t, 5.9, 6.2) * (1 - span(t, 7.3, 7.7)), c = now.servos.wrist_roll; for (let k = 0; k < 5; k++) { const q = (t * 1.6 + k / 5) % 1; g.strokeStyle = alpha(RUMBLE, buzz * (1 - q)); g.lineWidth = unitOf(g) * 2; g.beginPath(); for (let n = 0; n <= 120; n++) { const a = n / 120 * 6.283, r = 0.035 + q * 0.07 + 0.004 * Math.sin(a * 14 + t * 30), p = project(cam, [c[0] + 0.03, c[1] + Math.cos(a) * r, c[2] + Math.sin(a) * r], w, h); n ? g.lineTo(...p) : g.moveTo(...p); } g.stroke(); } }
+  if (beat.name === "Rumble") { const buzz = span(t, 5.9, 6.2) * (1 - span(t, 7.3, 7.7)), c = now.servos.wrist_roll; for (let k = 0; k < 5; k++) { const q = (t * 1.6 + k / 5) % 1; g.strokeStyle = alpha(RUMBLE, buzz * (1 - q)); g.lineWidth = unitOf(g) * 2; g.beginPath(); for (let n = 0; n <= 120; n++) { const a = n / 120 * 6.283, r = 0.035 + q * 0.07 + 0.004 * Math.sin(a * 14 + t * 30), p = project(cam, [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, c[2] - 0.02], w, h); n ? g.lineTo(...p) : g.moveTo(...p); } g.stroke(); } }
   tag(g, cam, now.servos.gripper, "trigger servo", on.gripper[1] * (1 - all), -1, -120); tag(g, cam, now.servos.wrist_roll, "wrist servo", on.wrist_roll[1] * (1 - all), -1, -130);
-  if (back) { tag(g, cam, now.servos.shoulder_lift, "shoulder", back, -1, 40); tag(g, cam, now.servos.elbow_flex, "elbow", back, -1, -20); tag(g, cam, now.servos.wrist_flex, "wrist", back, 1, -90); }
+  if (back) { tag(g, cam, now.servos.shoulder_lift, "shoulder", back, -1, 40); tag(g, cam, now.servos.elbow_flex, "elbow", back, -1, -20); tag(g, cam, now.servos.wrist_flex, "wrist", back, 1, 60); }
 }
 
 // ---- recoil, from the side ----
@@ -143,9 +143,9 @@ export function side(g, arm, kick, t, push) {
   const a = arm(HOLD), b = arm(end), now = arm(t === null ? HOLD : kicked(HOLD, kick, t, push), j => LIFT.includes(j) ? lit(RECOIL) : null);
   g.strokeStyle = "rgba(27,29,34,.09)"; g.lineWidth = r; for (let x = -12; x <= 20; x++) { g.beginPath(); g.moveTo(...project(cam, [x * 0.05, 0, -1], w, h)); g.lineTo(...project(cam, [x * 0.05, 0, 1], w, h)); g.stroke(); } for (let z = -6; z <= 12; z++) { g.beginPath(); g.moveTo(0, project(cam, [0, 0, z * 0.05], w, h)[1]); g.lineTo(w, project(cam, [0, 0, z * 0.05], w, h)[1]); g.stroke(); }
   draw(g, cam, b.parts.map(p => ({ ...p, line: RECOIL })), { ink: 0.4, outline: RECOIL });
-  if (t !== null && t < 0.5) strands(g, cam, a.tip, [a.tip[0] + 0.2, 0, a.tip[2]], { t: t * 20, color: RECOIL, from: Math.max(0, t / 0.5 * 1.6 - 0.6), to: 1 - (1 - t / 0.5) ** 3, fade: 1 - t / 0.5, spread: 0.03, out: 1, turns: 0.3 });
+  if (t !== null && t < 0.5) strands(g, cam, a.muzzle, [a.muzzle[0] + 0.2, 0, a.muzzle[2]], { t: t * 20, color: RECOIL, from: Math.max(0, t / 0.5 * 1.6 - 0.6), to: 1 - (1 - t / 0.5) ** 3, fade: 1 - t / 0.5, spread: 0.03, out: 1, turns: 0.3 });
   draw(g, cam, now.parts);
-  for (const [q, c] of [[a, INK], [b, RECOIL]]) { const o = q.joints[4], d = q.tip.map((v, i) => o[i] + (v - o[i]) * 1.75); g.setLineDash([6 * r, 5 * r]); g.strokeStyle = c; g.lineWidth = 1.6 * r; g.beginPath(); g.moveTo(...project(cam, q.tip, w, h)); g.lineTo(...project(cam, d, w, h)); g.stroke(); g.setLineDash([]); }
+  for (const [q, c] of [[a, INK], [b, RECOIL]]) { const d = q.muzzle.map((v, i) => v + q.aim[i] * 0.12); g.setLineDash([6 * r, 5 * r]); g.strokeStyle = c; g.lineWidth = 1.6 * r; g.beginPath(); g.moveTo(...project(cam, q.muzzle, w, h)); g.lineTo(...project(cam, d, w, h)); g.stroke(); g.setLineDash([]); }
   for (const j of [1, 2, 3]) { const p = project(cam, now.joints[j], w, h); g.fillStyle = "#fff"; g.strokeStyle = RECOIL; g.lineWidth = 2.4 * r; hexagon(g, ...p, 8 * r); g.fill(); g.stroke(); }
   return turn;
 }
@@ -181,38 +181,38 @@ const moved = (parts, m) => parts.map(p => ({ ...p, world: mul(m, p.world || tur
 function make() {
   const hip = 0.95, sit = 0.53;
   return solids = {
-    suit: [...figure(false), ...[-1, 1].flatMap(y => reach(y, [-0.01, y * 0.215, hip + 0.44], [-0.06, y * 0.3, hip + 0.2], [0.17, y * 0.335, hip + 0.235])),
-      { mesh: box([-0.15, 0, hip + 0.28], [0.09, 0.26, 0.36]), fill: "#e9e9e6" }, { mesh: box([0, 0, hip + 0.04], [0.24, 0.4, 0.05]), fill: "#e9e9e6" }, ...[-1, 1].map(y => ({ mesh: box([-0.1, y * 0.29, hip + 0.02], [0.13, 0.22, 0.02]), fill: "#e9e9e6" }))],
-    seat: [...figure(true), ...[-1, 1].flatMap(y => reach(y, [-0.01, y * 0.215, sit + 0.44], [-0.02, y * 0.3, sit + 0.18], [0.24, y * 0.335, sit + 0.235])),
-      { mesh: box([0.16, 0, sit - 0.12], [0.5, 0.46, 0.07]) }, { mesh: box([-0.17, 0, sit + 0.28], [0.07, 0.44, 0.84]) }, { mesh: box([0.1, 0, sit - 0.32], [0.1, 0.1, 0.34]) }, { mesh: box([0.1, 0, 0.02], [0.5, 0.5, 0.03]) }, ...[-1, 1].map(y => ({ mesh: box([0, y * 0.34, sit], [0.26, 0.2, 0.025]), fill: "#e9e9e6" }))],
+    suit: [...figure(false), ...[-1, 1].flatMap(y => reach(y, [-0.01, y * 0.215, hip + 0.44], [-0.07, y * 0.27, hip + 0.16], [0.215, y * 0.325, hip + 0.065])),
+      { mesh: box([-0.15, 0, hip + 0.28], [0.09, 0.26, 0.36]), fill: "#e9e9e6" }, { mesh: box([0, 0, hip + 0.04], [0.24, 0.4, 0.05]), fill: "#e9e9e6" }, ...[-1, 1].map(y => ({ mesh: box([0.06, y * 0.29, hip + 0.02], [0.15, 0.22, 0.02]), fill: "#e9e9e6" }))],
+    seat: [...figure(true), ...[-1, 1].flatMap(y => reach(y, [-0.01, y * 0.215, sit + 0.44], [-0.03, y * 0.27, sit + 0.15], [0.255, y * 0.325, sit + 0.05])),
+      { mesh: box([0.16, 0, sit - 0.12], [0.5, 0.46, 0.07]) }, { mesh: box([-0.17, 0, sit + 0.28], [0.07, 0.44, 0.84]) }, { mesh: box([0.1, 0, sit - 0.32], [0.1, 0.1, 0.34]) }, { mesh: box([0.1, 0, 0.02], [0.5, 0.5, 0.03]) }, ...[-1, 1].map(y => ({ mesh: box([0.06, y * 0.34, sit], [0.26, 0.2, 0.025]), fill: "#e9e9e6" }))],
     table: [{ mesh: box([0.3, 0, -0.012], [1.2, 0.44, 0.024]) }], ball: [{ mesh: limb([0, 0, 0], [0, 0, 0.0005], 0.03), fill: "#ffc4ab", line: TRIGGER }],
   };
 }
 const shift = (x, y, z, turn = 0) => { const m = turnZ(turn); m[12] = x; m[13] = y; m[14] = z; return m; };
-const seen = (arm, angles, m, color) => { const a = arm(angles, j => j === "shoulder_pan" ? null : lit(j === "gripper" ? TRIGGER : j === "wrist_roll" ? RUMBLE : RECOIL)); return { parts: moved(a.parts, m), tip: point(m, a.tip) }; };
+const seen = (arm, angles, m, far) => { const a = arm(angles, j => j === "shoulder_pan" ? null : lit(j === "gripper" ? TRIGGER : j === "wrist_roll" ? RUMBLE : RECOIL), far); return { parts: moved(a.parts, m), tip: point(m, a.tip), finger: point(m, a.finger), muzzle: point(m, a.muzzle) }; };
 export function concept(g, arm, name, t, drift = 0.16) {  // drift: how far the camera wanders
   solids || make(); const [w, h] = size(g), r = unitOf(g); g.clearRect(0, 0, w, h);
   const sway = Math.sin(t * 0.5) * drift, view = (at, az, el, tall, wide) => camera({ eye: around(at, 4, az + sway, el), at, up: [0, 0, 1], fov: true, tall, wide }, aspect(g)), beat = t % 2.4;
   if (name === "suit" || name === "seat") {
     const sit = name === "seat", z = sit ? 0.545 : 0.98, kick = (off) => kicked({ ...HOLD, gripper: beat > off && beat < off + 0.4 ? 4 : 40 }, { nose: 12, back: 8 }, Math.max(0, beat - off) * 0.7);
     const cam = sit ? view([0.12, 0, 0.66], -0.72, 0.2, 1.42, 1.2) : view([0.05, 0, 1.12], -0.86, 0.12, 1.5, 1.2);
-    const base = sit ? 0.0 : -0.11, R = seen(arm, kick(0.3), shift(base, -0.34, z)), L = seen(arm, kick(1.5), shift(base, 0.34, z));
+    const base = sit ? 0.1 : 0.06, R = seen(arm, kick(0.3), shift(base, -0.34, z)), L = seen(arm, kick(1.5), shift(base, 0.34, z));
     g.strokeStyle = "rgba(27,29,34,.25)"; g.lineWidth = r; for (const q of [0.35, 0.6, 0.85]) { g.beginPath(); for (let n = 0; n <= 80; n++) { const p = project(cam, [0.08 + Math.cos(n / 80 * 6.283) * q, Math.sin(n / 80 * 6.283) * q, 0], w, h); n ? g.lineTo(...p) : g.moveTo(...p); } g.stroke(); }
     draw(g, cam, [...still(solids[name]), ...R.parts, ...L.parts], { width: 0.8 });
-    for (const [a, off] of [[R, 0.3], [L, 1.5]]) { const q = beat - off; if (q > 0 && q < 0.6) strands(g, cam, a.tip, [a.tip[0] + 0.5, a.tip[1], a.tip[2]], { t: t * 3, color: RECOIL, from: Math.max(0, q / 0.6 * 1.6 - 0.6), to: 1 - (1 - q / 0.6) ** 3, fade: 1 - q / 0.6, spread: 0.06, out: 1, turns: 0.3 }); }
+    for (const [a, off] of [[R, 0.3], [L, 1.5]]) { const q = beat - off; if (q > 0 && q < 0.6) strands(g, cam, a.muzzle, [a.muzzle[0] + 0.5, a.muzzle[1], a.muzzle[2]], { t: t * 3, color: RECOIL, from: Math.max(0, q / 0.6 * 1.6 - 0.6), to: 1 - (1 - q / 0.6) ** 3, fade: 1 - q / 0.6, spread: 0.06, out: 1, turns: 0.3 }); }
   }
   if (name === "bow") {  // one hand holds the bow, the other draws the string
     const d = ease(span(beat, 0.1, 1.5)) * (1 - ease(span(beat, 1.62, 1.72))), cam = view([0.36, 0, 0.2], -1.35, 0.16, 0.58, 1.02);
-    const A = seen(arm, { ...HOLD, gripper: 8 }, shift(0, 0, 0)), B = seen(arm, { ...HOLD, shoulder_lift: lerp(-10, -50, d), elbow_flex: lerp(4, 46, d), wrist_flex: lerp(2, 0, d), gripper: beat < 1.6 ? 4 : 42 }, shift(0.78, 0, 0, Math.PI));
-    const grip = A.tip, pull = d > 0.02 ? B.tip : null, X = grip[0] + 0.045, tips = [0.21, -0.17].map(z => [X - 0.055 - d * 0.02 + 0.09, 0, grip[2] + z]);
+    const raised = { ...HOLD, shoulder_lift: -6, elbow_flex: 2, wrist_flex: 85 }, A = seen(arm, { ...raised, gripper: 30 }, shift(0, 0, 0)), B = seen(arm, { ...raised, shoulder_lift: lerp(2, -42, d), elbow_flex: lerp(-6, 42, d), wrist_flex: lerp(85, 81, d), gripper: beat < 1.6 ? 4 : 40 }, shift(0.74, 0, 0, Math.PI));
+    const grip = A.muzzle, pull = d > 0.02 ? B.finger : null, X = grip[0] - 0.005, tips = [0.19, -0.13].map(z => [X - 0.055 - d * 0.02 + 0.09, 0, grip[2] + z]);
     draw(g, cam, [...still(solids.table), ...A.parts, ...B.parts]);
     g.strokeStyle = INK; g.lineWidth = 3 * r; g.beginPath(); for (let n = 0; n <= 40; n++) { const q = n / 40, z = lerp(tips[1][2], tips[0][2], q), p = project(cam, [X - 0.02 + Math.abs(q * 2 - 1) ** 2 * (0.055 + d * 0.03), 0, z], w, h); n ? g.lineTo(...p) : g.moveTo(...p); } g.stroke();
     for (const e of tips.map(p => [X + 0.035 + d * 0.03, 0, p[2]])) strands(g, cam, pull || [X + 0.05, 0, grip[2]], e, { tight: 0.5 + d * 0.5, t, color: TRIGGER, spread: 0.02, count: 12 });
   }
   if (name === "touch") {  // what the far gripper holds, the near trigger feels
-    const k = ease(span(beat, 0.2, 1)) * (1 - ease(span(beat, 1.7, 2.3))), a = { ...HOLD, gripper: lerp(42, 15, k) }, cam = view([0.3, 0, 0.2], -1.3, 0.18, 0.6, 1.16);
-    const A = seen(arm, a, shift(0.2, 0, 0, Math.PI)), B = seen(arm, a, shift(0.4, 0, 0)), from = [B.tip[0] - 0.01, B.tip[1], B.tip[2]];
-    const mid = [0.3, 0, 0.5], arc = q => [0, 1, 2].map(i => (1 - q) ** 2 * B.tip[i] + 2 * q * (1 - q) * mid[i] + q * q * A.tip[i]);
+    const k = ease(span(beat, 0.2, 1)) * (1 - ease(span(beat, 1.7, 2.3))), a = { ...HOLD, gripper: lerp(40, 10, k) }, cam = view([0.3, 0, 0.2], -1.3, 0.18, 0.6, 1.16);
+    const A = seen(arm, a, shift(0.2, 0, 0, Math.PI)), B = seen(arm, { ...HOLD, shoulder_lift: -22, elbow_flex: 14, wrist_flex: 4, gripper: lerp(42, 15, k) }, shift(0.4, 0, 0), true), from = [B.tip[0] - 0.01, B.tip[1], B.tip[2]];
+    const mid = [0.3, 0, 0.5], arc = q => [0, 1, 2].map(i => (1 - q) ** 2 * B.tip[i] + 2 * q * (1 - q) * mid[i] + q * q * A.finger[i]);
     g.lineWidth = 1.2 * r; for (let i = 0; i < 16; i++) { g.strokeStyle = alpha(TRIGGER, 0.18 + 0.5 * k); g.beginPath(); for (let n = 0; n <= 60; n++) { const q = n / 60, p = arc(q), s = Math.sin(q * Math.PI) * 0.03 * (1.3 - k), u = i / 16 * 6.283 + q * 8 - t * 2, v = project(cam, [p[0], p[1] + Math.cos(u) * s, p[2] + Math.sin(u) * s], w, h); n ? g.lineTo(...v) : g.moveTo(...v); } g.stroke(); }
     const ball = shift(from[0] + 0.0, from[1], from[2]); draw(g, cam, [...still(solids.table), ...A.parts, ...B.parts, ...moved(solids.ball, ball)]);
     for (let n = 0; n < 5; n++) { const p = project(cam, arc((t * 0.6 + n / 5) % 1), w, h); hexagon(g, ...p, 6 * r, t); g.fillStyle = alpha(TRIGGER, k); g.fill(); }

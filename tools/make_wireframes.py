@@ -1,6 +1,6 @@
-"""Turns the SO-101 model and the game's guns into the small line drawings the site uses (docs/site/*.bin, *.json).
+"""Turns the SO-101 leader's model and the game's guns into the small line drawings the site uses (docs/site/*.bin, *.json).
 
-    python tools/make_wireframes.py path/to/so101_new_calib.xml      (needs numpy; the model is TheRobotStudio's, Apache 2.0)
+    python tools/make_wireframes.py so101_leader_new_calib.urdf so101_new_calib.urdf      (needs numpy; the models are TheRobotStudio's, Apache 2.0)
     python tools/make_wireframes.py guns.html                        (the page text of tools/dump_guns.html)
 
 Each part becomes its sharp edges, to draw, and a coarse surface, to hide the edges behind it.
@@ -18,6 +18,7 @@ import numpy as np
 SHARP = np.cos(np.radians(28))  # faces meeting at more than this are an edge worth drawing
 SHORT = 0.0016                  # metres: drop edges shorter than this (threads, small fillets)
 GRID = {"edge": 0.0005, "face": 0.0022}
+FINE = {"Handle_SO101": 0.0005, "Trigger_SO101": 0.0008, "Wrist_Roll_SO101": 0.001}  # rounded, and often seen close up
 OUT = Path(__file__).resolve().parents[1] / "docs/site"
 
 
@@ -102,30 +103,46 @@ def guns(page):
     save("guns", blob, {"scale": 0.001, "guns": out})
 
 
-def arm(xml):
-    root, blob, meshes, bodies = ET.parse(xml).getroot(), bytearray(), {}, []
-    floats = lambda e, k, d: [round(float(x), 6) for x in e.get(k, d).split()]
+def quaternion(roll, pitch, yaw):
+    (a, b, c), (d, e, f) = np.cos(np.array([roll, pitch, yaw]) / 2), np.sin(np.array([roll, pitch, yaw]) / 2)
+    return [a * b * c + d * e * f, d * b * c - a * e * f, a * e * c + d * b * f, a * b * f - d * e * c]
 
-    def mesh(name):
-        if name not in meshes:
-            meshes[name] = pack(blob, name, load(xml.parent / "assets" / f"{name}.stl"))
 
-    def walk(body, parent):
-        joint = body.find("joint")
-        me = {"name": body.get("name"), "parent": parent, "pos": floats(body, "pos", "0 0 0"), "quat": floats(body, "quat", "1 0 0 0"),
-              "joint": joint.get("name") if joint is not None else None, "parts": []}
-        for g in body.findall("geom"):
-            if g.get("class") == "visual" and g.get("mesh"):
-                mesh(g.get("mesh"))
-                me["parts"].append({"mesh": g.get("mesh"), "pos": floats(g, "pos", "0 0 0"), "quat": floats(g, "quat", "1 0 0 0")})
+def arm(leader, follower):
+    """The leader, and the follower's gripper to put in place of its handle and trigger."""
+    blob, meshes = bytearray(), {}
+    bodies, far = chain(leader, blob, meshes), chain(follower, blob, meshes)
+    save("arm", blob, {"scale": GRID["edge"], "meshes": meshes, "bodies": bodies, "follower": [b["parts"] for b in far[-2:]]})
+
+
+def chain(urdf, blob, meshes):
+    """Follows an arm from its base, link by link, along the joints that turn."""
+    root, bodies = ET.parse(urdf).getroot(), []
+    links = {link.get("name"): link for link in root.findall("link")}
+    joints = [j for j in root.findall("joint") if j.get("type") == "revolute"]
+
+    def where(element):
+        o = element.find("origin")
+        pos, rpy = ([float(v) for v in o.get(k, "0 0 0").split()] for k in ("xyz", "rpy"))
+        return {"pos": [round(v, 6) for v in pos], "quat": [round(float(v), 6) for v in quaternion(*rpy)]}
+
+    def walk(link, joint, parent):
+        me = {"name": link, "parent": parent, "joint": joint.get("name") if joint is not None else None, "parts": [],
+              **(where(joint) if joint is not None else {"pos": [0, 0, 0], "quat": [1, 0, 0, 0]})}
+        for visual in links[link].findall("visual"):
+            file = urdf.parent / visual.find("geometry/mesh").get("filename")
+            if file.stem not in meshes:
+                meshes[file.stem] = pack(blob, file.stem, load(file), coarse=FINE.get(file.stem, GRID["face"]))
+            me["parts"].append({"mesh": file.stem, **where(visual)})
         bodies.append(me)
         at = len(bodies) - 1
-        for child in body.findall("body"):
-            walk(child, at)
+        for j in joints:
+            if j.find("parent").get("link") == link:
+                walk(j.find("child").get("link"), j, at)
 
-    walk(root.find("worldbody/body[@name='base']"), -1)
-    save("arm", blob, {"scale": GRID["edge"], "meshes": meshes, "bodies": bodies})
+    walk(next(n for n in links if n not in {j.find("child").get("link") for j in root.findall("joint")}), None, -1)
+    return bodies
 
 
 source = Path(sys.argv[1])
-(guns if source.suffix == ".html" else arm)(source)
+guns(source) if source.suffix == ".html" else arm(source, Path(sys.argv[2]))

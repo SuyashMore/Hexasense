@@ -134,19 +134,23 @@ export function draw(g, cam, parts, { ink = 1, outline = "#1b1d22", width = 1 } 
 
 // ---- the arm ----
 export const JOINTS = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper"];
+const LEVEL = 81;  // lift + elbow + wrist flex, in degrees, when the gun points level: the hand hangs from the wrist
 export async function loadArm() {
   const [about, file] = await load("arm"), meshes = Object.fromEntries(Object.entries(about.meshes).map(([n, m]) => [n, mesh(file, m, about.scale)]));
-  const bodies = about.bodies.map(b => ({ ...b, fixed: place(b.pos, b.quat), parts: b.parts.map(p => ({ mesh: meshes[p.mesh], servo: p.mesh.startsWith("sts"), local: place(p.pos, p.quat), pos: p.pos })) }));
-  /** The arm at these angles (degrees). paint(joint) colours the servo that turns that joint. */
-  return (angles, paint = () => null) => {
+  const ready = parts => parts.map(p => ({ mesh: meshes[p.mesh], servo: p.mesh.startsWith("sts"), local: place(p.pos, p.quat), pos: p.pos }));
+  const bodies = about.bodies.map(b => ({ ...b, fixed: place(b.pos, b.quat), parts: ready(b.parts) })), far = about.follower.map(ready);
+  /** The leader at these angles (degrees), or with the follower's gripper. paint(joint) colours the servo that turns that joint. */
+  return (angles, paint = () => null, follower = false) => {
     const world = [], parts = [], servos = {};
     bodies.forEach((b, i) => {
       const m = mul(b.fixed, b.joint ? turnZ((angles[b.joint] || 0) * Math.PI / 180) : turnZ(0));
       world[i] = b.parent < 0 ? m : mul(world[b.parent], m);
       const drives = bodies[i + 1]?.joint;  // a servo sits in the link before the joint it turns
-      for (const p of b.parts) { const at = mul(world[i], p.local); parts.push({ mesh: p.mesh, world: at, ...(p.servo ? paint(drives) || { fill: "#e9e9e6" } : {}) }); if (p.servo) servos[drives] = point(world[i], p.pos); }
+      for (const p of follower && i > 4 ? far[i - 5] : b.parts) { const at = mul(world[i], p.local); parts.push({ mesh: p.mesh, world: at, ...(p.servo ? paint(drives) || { fill: "#e9e9e6" } : {}) }); if (p.servo) servos[drives] = point(world[i], p.pos); }
     });
-    return { parts, servos, tip: point(world[5], [-0.0079, -0.0002, -0.0981]), joints: world.map(w => [w[12], w[13], w[14]]) };
+    const up = (LEVEL - angles.shoulder_lift - angles.elbow_flex - angles.wrist_flex) * Math.PI / 180, pan = -(angles.shoulder_pan || 0) * Math.PI / 180;
+    const aim = [Math.cos(up) * Math.cos(pan), Math.cos(up) * Math.sin(pan), Math.sin(up)];  // where the gun points
+    return { parts, servos, aim, finger: point(world[6], [-0.007, -0.036, 0.0099]), muzzle: servos.gripper.map((v, i) => v + aim[i] * 0.045), tip: point(world[5], [-0.0079, -0.0002, -0.0981]), joints: world.map(w => [w[12], w[13], w[14]]) };
   };
 }
 

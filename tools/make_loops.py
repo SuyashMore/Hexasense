@@ -16,7 +16,7 @@ DOCS = Path(__file__).resolve().parents[1] / "docs"
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 FPS = 20
 LOOPS = {  # name: (width, height, seconds, what to draw at time t)
-    "film": (800, 450, 13, "S.film(g, arm, t)"),
+    "film": (720, 405, 13, "S.film(g, arm, t)"),
     "recoil": (620, 440, 4, "S.side(g, arm, { nose: 12, back: 8 }, t < .4 || t > 3.4 ? null : (t - .4) / 4, .15)"),
     "suit": (440, 400, 4.8, "S.concept(g, arm, 'suit', t, 0)"),
     "seat": (440, 400, 4.8, "S.concept(g, arm, 'seat', t, 0)"),
