@@ -6,9 +6,9 @@ HexaSense turns an SO-101 leader arm into a haptic game controller. You aim by m
 
 **[Try it on the site](https://suyashmore.github.io/Hexasense/)**: fire the kicks and squeeze the triggers yourself, no arm needed.
 
-[![The real arm kicking in a player's hand, with the live trigger reading and the gameplay it controls](docs/img/real.webp)](https://suyashmore.github.io/Hexasense/#real)
+[![The real arm firing, with the motors that push marked on it, the trigger reading and the gameplay](docs/img/real.webp)](https://suyashmore.github.io/Hexasense/#real)
 
-The real arm, its trigger reading live, and the game it is playing. The last shot is slowed 4×. [Watch the whole clip](https://suyashmore.github.io/Hexasense/#real).
+The sub machine gun and the shotgun on the real arm, slowed 7× and 5×. Orange: the trigger motor pushes. Blue: the arm kicks, drawn 3× larger than it moved. [See all five behaviours](https://suyashmore.github.io/Hexasense/#real).
 
 ![Arm Blaster](docs/img/blaster.jpg)
 
@@ -36,9 +36,20 @@ The motor side follows the finger and decides when a shot breaks; the game fires
 
 **Recoil.** The joints are limp while you aim. Each shot powers them for a fraction of a second, they stop after a few degrees, and your hand brings the gun back. The game takes the kick out of your aim.
 
-![Side view of a rocket's recoil: the nose rises while shoulder, elbow and wrist turn](docs/img/recoil.webp)
+![Side view of a rocket's recoil: the launcher above, and the arm making the same kick below](docs/img/recoil.webp)
 
-A rocket's kick at a quarter of real speed. The blue outline is where it aims; your hand holds some of it back.
+A rocket's kick on the gun and on the arm, at a quarter of real speed and drawn 2.5× larger. The blue outline is where it aims; your hand holds some of it back.
+
+## Guardrails
+
+| Guard | Limit |
+|---|---|
+| A motor goes limp for at least 5 seconds | At 50 °C, about 0.65 A over a second, 25% of full force over 8 seconds, a supply outside 4.2 to 6 V, or any fault it reports |
+| Kicks stay short | At most 0.18 seconds and 14° for any joint |
+| Power is shared | One joint limit for the three arm motors |
+| Starts only in position | The round waits for a comfortable pose, and stops if you leave it |
+| Goes limp when left | The trigger lets go after 0.7 seconds without word from the game |
+| Nothing permanent | Only volatile registers are written; the servos' own protection settings are not changed |
 
 ## Where it could go
 
@@ -56,9 +67,7 @@ Concept sketches. None of these is built.
 
 This drives real motors. Keep the arm clear while it runs, and stop the server (Ctrl+C) before teleoperating or recording, since it holds the arm's port.
 
-The software guard in `hexasense/haptics.py` rests a motor when it runs warm, draws high current, works too hard for too long, sees an out-of-range supply voltage or reports a fault. It writes only volatile registers; the servos' own stored protection settings are not changed.
-
-It has been tuned on one 5 V leader arm. Check the limits before using it on other hardware.
+The limits are in `hexasense/haptics.py`. They have been tuned on one 5 V leader arm. Check them before using other hardware.
 
 ## Setup
 
@@ -108,7 +117,7 @@ Each server run records the session to `runs/arm_blaster_log.jsonl`, overwriting
 | `hexasense/web/three/` | three.js 0.188 (MIT), included so the game works offline |
 | `docs/` | The site. Its line drawings come from `tools/make_wireframes.py` |
 
-Tests run without an arm: `python -m unittest discover tests`. Redraw the diagrams with `python tools/make_diagrams.py`, and film the animations again with `python tools/make_loops.py`.
+Tests run without an arm: `python -m unittest discover tests`. Redraw the diagrams with `python tools/make_diagrams.py`, and film the animations again with `python tools/make_loops.py`. After editing `docs/site`, run `python tools/stamp_site.py` so browsers fetch the change.
 
 ## Status
 

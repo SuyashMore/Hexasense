@@ -19,9 +19,9 @@ const LIFT = ["shoulder_lift", "elbow_flex", "wrist_flex"];
 const START = [0.058, 0.03, 0.024];
 export const thrown = (t, push = 0.15) => START.map(s => t < s ? 0 : ease((t - s) / push) * Math.exp(-Math.max(0, t - s - push) / 0.16));
 /** Angles with the recoil of `kick` = { nose, back } added. */
-export function kicked(angles, kick, t, push) {
+export function kicked(angles, kick, t, push, larger = 1) {
   const turn = recoil(LIFT.map(j => angles[j]), kick.back / 1000, 0, kick.nose, 14), k = thrown(t, push), out = { ...angles };
-  LIFT.forEach((j, i) => { out[j] += turn[i] * k[i]; });
+  LIFT.forEach((j, i) => { out[j] += turn[i] * k[i] * larger; });
   return out;
 }
 
@@ -87,14 +87,20 @@ const aspect = g => g.canvas.width / g.canvas.height;
 export const BEATS = [
   { name: "Aim", from: 0, to: 2.6, note: "All six joints are read up to 100 times a second. Where the arm points, the gun points." },
   { name: "Resist", from: 2.6, to: 5.6, note: "The trigger's servo pushes against your finger, harder and harder, then lets go as the shot breaks." },
-  { name: "Rumble", from: 5.6, to: 7.8, note: "The wrist shakes by up to 4 degrees for beams, blasts and hits. It is drawn larger here." },
-  { name: "Recoil", from: 7.8, to: 11, note: "Shoulder, elbow and wrist throw the gun's nose up and back, then go limp again." },
-  { name: "HexaSense", from: 11, to: 13, note: "Five motors push back. The sixth, in the base, is only read." },
+  { name: "Rapid fire", from: 5.6, to: 8.6, note: "A sub machine gun: the trigger's servo kicks your finger back on every bullet. Six a second, drawn larger here." },
+  { name: "Rumble", from: 8.6, to: 10.8, note: "The wrist shakes by up to 4 degrees for beams, blasts and hits. It is drawn larger here." },
+  { name: "Recoil", from: 10.8, to: 14, note: "Shoulder, elbow and wrist throw the gun's nose up and back, then go limp again." },
+  { name: "HexaSense", from: 14, to: 16, note: "Five motors push back. The sixth, in the base, is only read." },
 ];
 const SHOTS = [  // where the camera is, as [time, at x y z, distance-independent size, angle, height]
-  [0, 0.12, 0, 0.13, 0.5, -1.0, 0.3], [2.3, 0.12, 0, 0.13, 0.48, -1.2, 0.26], [3.2, 0.22, 0, 0.07, 0.24, -1.15, 0.24], [5.2, 0.225, 0, 0.07, 0.22, -1.02, 0.2],
-  [6.1, 0.18, 0, 0.11, 0.31, -0.8, 0.3], [7.5, 0.18, 0, 0.11, 0.29, -0.95, 0.34], [8.3, 0.14, 0, 0.14, 0.42, -1.5, 0.12], [10.7, 0.14, 0, 0.14, 0.4, -1.4, 0.14], [11.5, 0.11, 0, 0.14, 0.54, -1.0, 0.24], [13, 0.12, 0, 0.13, 0.5, -1.0, 0.3]];
+  [0, 0.12, 0, 0.13, 0.5, -1.0, 0.3], [2.3, 0.12, 0, 0.13, 0.48, -1.2, 0.26], [3.2, 0.22, 0, 0.07, 0.24, -1.15, 0.24], [5.2, 0.225, 0, 0.07, 0.22, -1.02, 0.2], [5.6, 0.225, 0, 0.07, 0.23, -1.05, 0.2],
+  [6.2, 0.18, 0, 0.11, 0.31, -0.8, 0.3], [7.5, 0.18, 0, 0.11, 0.29, -0.95, 0.34], [8.3, 0.14, 0, 0.14, 0.42, -1.5, 0.12], [10.7, 0.14, 0, 0.14, 0.4, -1.4, 0.14], [11.5, 0.11, 0, 0.14, 0.54, -1.0, 0.24], [13, 0.12, 0, 0.13, 0.5, -1.0, 0.3]];
 const BANG = [8.5, 9.25, 10.0], HEAVY = { nose: 12, back: 8 };
+const BURST = { from: 5.6, held: 6.1, end: 8.1, long: 3, every: 1 / 6 };
+/** Seconds since the last bullet of the burst, or null outside it. */
+const bullet = t => t >= BURST.held && t < BURST.end ? (t - BURST.held) % BURST.every : null;
+const finger = t => { const q = bullet(t); return q !== null ? 5 + 15 * (q < 0.05 ? ease(q / 0.05) : 1 - ease((q - 0.05) / 0.11)) : t < BURST.held ? lerp(40, 5, ease(span(t, BURST.from + 0.1, BURST.held))) : lerp(5, 40, ease(span(t, BURST.end, BURST.end + 0.3))); };
+function burst(t) { const q = bullet(t), out = q === null ? { ...HOLD } : kicked(HOLD, { nose: 6, back: 2 }, q + 0.045, 0.05); out.gripper = finger(t); return out; }
 function pose(t) {
   const aim = ease(span(t, 0, 0.3)) * (1 - ease(span(t, 2.2, 2.7))), a = { ...HOLD };
   a.shoulder_pan = aim * 26 * Math.sin(t * 2.5); a.shoulder_lift += aim * 7 * Math.sin(t * 5 + 1); a.wrist_flex += aim * 8 * Math.cos(t * 4);
@@ -103,19 +109,20 @@ function pose(t) {
   let out = a; for (const b of BANG) { if (t > b && t < b + 0.8) out = kicked(out, HEAVY, (t - b) * 0.75); const q = t - b; if (q > -0.18 && q < 0.25) out.gripper = lerp(40, 4, q < 0 ? ease(1 + q / 0.18) : 1 - ease(q / 0.25)); }
   return out;
 }
-export const LENGTH = 13;
+export const LENGTH = 16;
 export function film(g, arm, t) {
   t = ((t % LENGTH) + LENGTH) % LENGTH; const [w, h] = size(g); g.clearRect(0, 0, w, h);
+  const beat = BEATS.find(b => t < b.to), show = ease(span(t, beat.from + 0.05, beat.from + 0.45)) * (1 - ease(span(t, beat.to - 0.3, beat.to))), real = t, rapid = beat.name === "Rapid fire";
+  t = t < BURST.from ? t : rapid ? BURST.from : t - BURST.long;
   let i = SHOTS.findIndex(s => s[0] > t); if (i < 1) i = SHOTS.length - 1;
   const s = mix(SHOTS[i - 1], SHOTS[i], ease(span(t, SHOTS[i - 1][0], SHOTS[i][0]))), at = s.slice(1, 4), jolt = BANG.reduce((m, b) => m + (t > b ? Math.exp(-(t - b) * 9) : 0), 0);
   at[2] += s[4] * 0.1; const cam = camera({ eye: around(at, 1.5, s[5], s[6]), at: [at[0] + jolt * 0.006, at[1], at[2] - jolt * 0.004], up: [0, 0, 1], fov: true, tall: s[4] * 0.86, wide: s[4] * 1.16 }, aspect(g));
-  const beat = BEATS.find(b => t < b.to), show = ease(span(t, beat.from + 0.05, beat.from + 0.45)) * (1 - ease(span(t, beat.to - 0.3, beat.to)));
   const on = { gripper: [TRIGGER, span(t, 2.9, 3.2) * (1 - span(t, 5.2, 5.6))], wrist_roll: [RUMBLE, span(t, 5.8, 6.1) * (1 - span(t, 7.4, 7.8))] }, back = span(t, 8.2, 8.5) * (1 - span(t, 10.8, 11.1)), all = span(t, 11.2, 11.6) * (1 - span(t, 12.6, 13));
   for (const j of LIFT) on[j] = [RECOIL, Math.max(back, all)];
-  on.gripper[1] = Math.max(on.gripper[1], all); on.wrist_roll[1] = Math.max(on.wrist_roll[1], all);
-  const now = arm(pose(t), j => on[j]?.[1] > 0 ? lit(...on[j]) : null), tip = now.finger;
+  on.gripper[1] = Math.max(on.gripper[1], all, rapid ? show * (bullet(real) === null ? 0.45 : 1 - bullet(real) * 3) : 0); on.wrist_roll[1] = Math.max(on.wrist_roll[1], all);
+  const now = arm(rapid ? burst(real) : pose(t), j => on[j]?.[1] > 0 ? lit(...on[j]) : null), tip = now.finger;
   floor(g, cam);
-  word(g, beat.name === "HexaSense" ? beat.name : beat.name.toUpperCase(), show, beat.name === "HexaSense" ? 0.14 : 0.19, { HexaSense: 0.17, Recoil: 0.25, Aim: 0.27 }[beat.name] || 0.22, beat.name === "Resist" || beat.name === "Rumble");
+  word(g, beat.name === "HexaSense" ? beat.name : beat.name.toUpperCase(), show, beat.name === "HexaSense" ? 0.14 : 0.19, { HexaSense: 0.17, Recoil: 0.25, Aim: 0.27 }[beat.name] || 0.22, beat.name === "Resist" || beat.name === "Rumble" || rapid);
 
   if (beat.name === "Aim") {  // the path the hand drew, and what it points at
     g.lineWidth = unitOf(g) * 1.6; for (let k = 0; k < 34; k++) { const q = t - k * 0.022; if (q < 0.05) break; const a = project(cam, arm(pose(q)).muzzle, w, h), b = project(cam, arm(pose(q - 0.022)).muzzle, w, h); g.strokeStyle = alpha(INK, (1 - k / 34) * show * 0.7); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
@@ -124,23 +131,32 @@ export function film(g, arm, t) {
     const tight = ease(span(t, 3.1, 4.6)), gone = span(t, 4.75, 4.9), end = [tip[0] + 0.2, 0.1, tip[2] + 0.13];
     strands(g, cam, tip, end, { tight, t, color: TRIGGER, from: gone, to: ease(span(t, 2.9, 3.5)), fade: 1 - gone, spread: 0.075, count: 44 });
   }
+  if (rapid) {  // the trigger's own trace, a hexagon for every bullet, and a puff from the muzzle
+    const q = bullet(real), r = unitOf(g), x0 = w * 0.67, x1 = w * 0.95, X = s => x1 - (real - s) / 1.5 * (x1 - x0), Y = v => h * (0.72 - v / 40 * 0.26); g.save(); g.globalAlpha = show;
+    g.strokeStyle = "rgba(27,29,34,.2)"; g.lineWidth = r; g.beginPath(); g.moveTo(x0, Y(0)); g.lineTo(x1, Y(0)); g.stroke();
+    g.strokeStyle = TRIGGER; g.lineWidth = 3.5 * r; g.lineJoin = "round"; g.beginPath(); for (let k = 0; k <= 180; k++) { const s = Math.max(BURST.from, real - 1.5 + k / 120); g.lineTo(X(s), Y(finger(s))); } g.stroke();
+    for (let s = BURST.held; s <= Math.min(real, BURST.end - 0.01); s += BURST.every) if (real - s < 1.5) { const k = clamp((real - s) / 0.25); hexagon(g, X(s), Y(-4), r * (7 + 7 * (1 - k))); g.fillStyle = alpha(TRIGGER, 1 - 0.5 * k); g.fill(); }
+    g.fillStyle = SOFT; g.font = `500 ${Math.max(19 * r, 12 * (w / (g.canvas.clientWidth || w)))}px ${FONT}`; g.textAlign = "left"; g.textBaseline = "top"; g.fillText("trigger position", x0, Y(-9)); g.restore();
+    if (q !== null) { const k = q / BURST.every; strands(g, cam, now.muzzle, now.muzzle.map((v, i) => v + now.aim[i] * 0.08), { t: real * 3, color: RECOIL, from: Math.max(0, k * 1.6 - 0.6), to: 1 - (1 - k) ** 3, fade: (1 - k) * 0.8, spread: 0.012, count: 16, out: 1, turns: 0.3 }); }
+  }
   if (beat.name === "Recoil" || (t > 8 && t < 11)) for (const b of BANG) if (t > b - 0.02 && t < b + 0.7) { const k = span(t, b, b + 0.6), f = arm(HOLD).muzzle; strands(g, cam, f, [f[0] + 0.3, f[1], f[2] + 0.02], { t: t * 2, color: RECOIL, from: Math.max(0, k * 1.6 - 0.6), to: 1 - (1 - k) ** 3, fade: 1 - k, spread: 0.06, count: 40, out: 1, turns: 0.3 }); }
   if (back) { const rest = arm(HOLD); draw(g, cam, rest.parts.map(p => ({ ...p, fill: "#ffffff", line: undefined })), { ink: 0.14 * back }); }
   if (all > 0) { const c = project(cam, [0.14, 0, 0.17], w, h); halo(g, ...c, h * 0.37, t - 11.2, [TRIGGER, RUMBLE, RECOIL]); }
   draw(g, cam, now.parts);
   if (beat.name === "Aim") { const d = now.muzzle.map((v, i) => v + now.aim[i] * 0.1), p = project(cam, d, w, h), r = unitOf(g); g.strokeStyle = alpha(INK, show); g.lineWidth = 1.6 * r; hexagon(g, ...p, 20 * r, t); g.stroke(); hexagon(g, ...p, 4 * r); g.stroke(); }
   if (beat.name === "Resist") shatter(g, cam, tip, t - 4.75, TRIGGER, { reach: 0.1 });
+  if (rapid && bullet(real) !== null) shatter(g, cam, tip, bullet(real) * 2.6, TRIGGER, { count: 9, reach: 0.05 });
   if (beat.name === "Rumble") { const buzz = span(t, 5.9, 6.2) * (1 - span(t, 7.3, 7.7)), c = now.servos.wrist_roll; for (let k = 0; k < 5; k++) { const q = (t * 1.6 + k / 5) % 1; g.strokeStyle = alpha(RUMBLE, buzz * (1 - q)); g.lineWidth = unitOf(g) * 2; g.beginPath(); for (let n = 0; n <= 120; n++) { const a = n / 120 * 6.283, r = 0.035 + q * 0.07 + 0.004 * Math.sin(a * 14 + t * 30), p = project(cam, [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, c[2] - 0.02], w, h); n ? g.lineTo(...p) : g.moveTo(...p); } g.stroke(); } }
   tag(g, cam, now.servos.gripper, "trigger servo", on.gripper[1] * (1 - all), -1, -120); tag(g, cam, now.servos.wrist_roll, "wrist servo", on.wrist_roll[1] * (1 - all), -1, -130);
   if (back) { tag(g, cam, now.servos.shoulder_lift, "shoulder", back, -1, 40); tag(g, cam, now.servos.elbow_flex, "elbow", back, -1, -20); tag(g, cam, now.servos.wrist_flex, "wrist", back, 1, 60); }
 }
 
 // ---- recoil, from the side ----
-export function side(g, arm, kick, t, push) {
+export function side(g, arm, kick, t, push, larger = 1) {
   const [w, h] = size(g); g.clearRect(0, 0, w, h);
-  const at = [0.15, 0, 0.17], cam = camera({ eye: [0.15, -1.5, 0.17], at, up: [0, 0, 1], tall: 0.44, wide: 0.5 }, aspect(g)), r = unitOf(g);
-  const end = { ...HOLD }, turn = recoil(LIFT.map(j => HOLD[j]), kick.back / 1000, 0, kick.nose, 14); LIFT.forEach((j, i) => { end[j] += turn[i]; });
-  const a = arm(HOLD), b = arm(end), now = arm(t === null ? HOLD : kicked(HOLD, kick, t, push), j => LIFT.includes(j) ? lit(RECOIL) : null);
+  const at = [0.15, 0, 0.13], cam = camera({ eye: [0.15, -1.5, 0.13], at, up: [0, 0, 1], tall: 0.33, wide: 0.5 }, aspect(g)), r = unitOf(g);
+  const end = { ...HOLD }, turn = recoil(LIFT.map(j => HOLD[j]), kick.back / 1000, 0, kick.nose, 14); LIFT.forEach((j, i) => { end[j] += turn[i] * larger; });
+  const a = arm(HOLD), b = arm(end), now = arm(t === null ? HOLD : kicked(HOLD, kick, t, push, larger), j => LIFT.includes(j) ? lit(RECOIL) : null);
   g.strokeStyle = "rgba(27,29,34,.09)"; g.lineWidth = r; for (let x = -12; x <= 20; x++) { g.beginPath(); g.moveTo(...project(cam, [x * 0.05, 0, -1], w, h)); g.lineTo(...project(cam, [x * 0.05, 0, 1], w, h)); g.stroke(); } for (let z = -6; z <= 12; z++) { g.beginPath(); g.moveTo(0, project(cam, [0, 0, z * 0.05], w, h)[1]); g.lineTo(w, project(cam, [0, 0, z * 0.05], w, h)[1]); g.stroke(); }
   draw(g, cam, b.parts.map(p => ({ ...p, line: RECOIL })), { ink: 0.4, outline: RECOIL });
   if (t !== null && t < 0.5) strands(g, cam, a.muzzle, [a.muzzle[0] + 0.2, 0, a.muzzle[2]], { t: t * 20, color: RECOIL, from: Math.max(0, t / 0.5 * 1.6 - 0.6), to: 1 - (1 - t / 0.5) ** 3, fade: 1 - t / 0.5, spread: 0.03, out: 1, turns: 0.3 });
@@ -148,6 +164,17 @@ export function side(g, arm, kick, t, push) {
   for (const [q, c] of [[a, INK], [b, RECOIL]]) { const d = q.muzzle.map((v, i) => v + q.aim[i] * 0.12); g.setLineDash([6 * r, 5 * r]); g.strokeStyle = c; g.lineWidth = 1.6 * r; g.beginPath(); g.moveTo(...project(cam, q.muzzle, w, h)); g.lineTo(...project(cam, d, w, h)); g.stroke(); g.setLineDash([]); }
   for (const j of [1, 2, 3]) { const p = project(cam, now.joints[j], w, h); g.fillStyle = "#fff"; g.strokeStyle = RECOIL; g.lineWidth = 2.4 * r; hexagon(g, ...p, 8 * r); g.fill(); g.stroke(); }
   return turn;
+}
+
+/** The gun itself, making the same kick: what the arm is imitating. */
+export function gunSide(g, guns, name, kick, t, push, larger = 1) {
+  const [w, h] = size(g), gun = guns[name], r = unitOf(g), k = t === null ? 0 : thrown(t, push)[2]; g.clearRect(0, 0, w, h);
+  const body = q => { const a = kick.nose * larger * q * Math.PI / 360; return place([0, 0, kick.back * larger * q * 0.012], [Math.cos(a), Math.sin(a), 0, 0]); };
+  const back = { rapid: 2.5, spread: 2.6, rockets: 1.9 }[name] || 1.1, long = -gun.muzzle[2], mid = [0, name === "rockets" ? 0.6 : name === "spread" ? 0.4 : 0.25, (back - long - 0.7) / 2], cam = camera({ eye: [9, mid[1], mid[2]], at: mid, up: [0, 1, 0], tall: { rockets: 4.1, spread: 3.5 }[name] || 2.9, wide: long + back + 1.8 }, aspect(g));
+  const from = body(0), to = body(1), now = body(k), lineTo = (m, c) => { const a = point(m, gun.muzzle), b = point(m, [gun.muzzle[0], gun.muzzle[1], gun.muzzle[2] - 0.8]); g.setLineDash([6 * r, 5 * r]); g.strokeStyle = c; g.lineWidth = 1.6 * r; g.beginPath(); g.moveTo(...project(cam, a, w, h)); g.lineTo(...project(cam, b, w, h)); g.stroke(); g.setLineDash([]); };
+  draw(g, cam, gun.at(1, 0, to, {}).map(p => ({ ...p, line: RECOIL })), { ink: 0.35, outline: RECOIL });
+  if (t !== null && t < 0.5) { const a = point(from, gun.muzzle), q = t / 0.5; strands(g, cam, a, [a[0], a[1], a[2] - 1.5], { t: t * 20, color: RECOIL, from: Math.max(0, q * 1.6 - 0.6), to: 1 - (1 - q) ** 3, fade: 1 - q, spread: 0.2, out: 1, turns: 0.3 }); }
+  draw(g, cam, gun.at(t === null ? 0 : 1 - span(t, 0.2, 0.4), t === null ? 0 : Math.exp(-t / 0.08), now, { fill: "#ff8a5c", line: TRIGGER })); lineTo(from, INK); lineTo(to, RECOIL);
 }
 
 // ---- a gun, squeezed ----

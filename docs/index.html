@@ -11,13 +11,13 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3l11.3 6.5v13L16 29 4.7 22.5v-13z' fill='none' stroke='%23ff5a1f' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap">
-<link rel="stylesheet" href="site/page.css?v=0ad39b4b">
-<script type="importmap">{ "imports": { "./site/wire.js": "./site/wire.js?v=0ad39b4b", "./site/scenes.js": "./site/scenes.js?v=0ad39b4b" } }</script>
+<link rel="stylesheet" href="site/page.css?v=8f0d838b">
+<script type="importmap">{ "imports": { "./site/wire.js": "./site/wire.js?v=8f0d838b", "./site/scenes.js": "./site/scenes.js?v=8f0d838b" } }</script>
 </head>
 <body>
 <nav aria-label="Sections"><div>
   <a href="#top" class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l11.3 6.5v13L16 29 4.7 22.5v-13z"/></svg>HexaSense</a>
-  <a href="#real">Video</a><a href="#recoil">Recoil</a><a href="#trigger">Trigger</a><a href="#loop">Loop</a><a href="#safety">Safety</a><a href="#next">Next</a><a href="#run">Run it</a>
+  <a href="#real">Video</a><a href="#recoil">Recoil</a><a href="#trigger">Trigger</a><a href="#loop">Loop</a><a href="#tech">Tech</a><a href="#next">Next</a><a href="#run">Run it</a>
   <a href="https://github.com/SuyashMore/Hexasense" class="go">GitHub</a>
 </div></nav>
 
@@ -32,26 +32,25 @@
 </section>
 
 <section id="real">
-  <div class="real">
-    <div><h2>The real thing</h2>
-      <p class="lede">One player, one arm, five guns. The kicks you see come from the servos, not the player's hand.</p>
-      <p>The white line is the trigger as the game read it, and each orange mark is a shot. In this take the shotgun threw the nose up by as much as 7.5°.</p></div>
-    <video controls muted loop playsinline preload="none" poster="img/real.jpg" width="864" height="1012" aria-label="A hand fires five guns with the SO-101 arm, above the gameplay it controls. No sound."><source src="img/real.mp4" type="video/mp4"></video>
-  </div>
+  <h2>The real thing</h2>
+  <p class="lede">Each clip plays once at real speed, then slowed down. The drawing on top comes from the arm's own readings.</p>
+  <div class="picks" id="clips"></div>
+  <video id="clip" controls muted loop playsinline preload="metadata" width="1280" height="720" aria-label="A hand fires with the SO-101 arm, with labels showing which motors push. No sound."></video>
+  <ul class="key"><li class="k1">trigger motor pushing</li><li class="k2">arm motors kicking, motion drawn 3× larger</li><li class="k3">wrist rumbling</li></ul>
 </section>
 
 <section id="recoil">
   <h2>The whole arm kicks</h2>
   <p class="lede">Inverse kinematics finds the three joint turns that throw the gun's nose up from the pose you are holding. Try it: this is the same maths the arm runs.</p>
   <div class="two">
-    <figure class="card"><canvas id="side" role="img" aria-label="Side view of the arm before and after a kick"></canvas><figcaption>Blue outline: where the kick aims. Shown at a quarter of real speed.</figcaption></figure>
+    <figure class="card pair"><button id="larger" aria-pressed="true">Motion drawn 2.5× larger</button><canvas id="twin" role="img" aria-label="Side view of the chosen gun kicking"></canvas><canvas id="side" role="img" aria-label="Side view of the arm making the same kick"></canvas><figcaption>Above, the gun. Below, the arm making the same kick. Blue outline: where it aims. A quarter of real speed.</figcaption></figure>
     <div class="card panel">
       <div class="picks" id="kicks"></div>
       <label for="nose">Nose rises <output id="noseV"></output></label><input id="nose" type="range" min="0" max="14" step="0.5">
       <label for="back">Jumps back <output id="backV"></output></label><input id="back" type="range" min="0" max="12" step="0.5">
       <div class="joints" id="joints"></div>
       <button class="fire" id="fire">Fire</button>
-      <p class="small">Your hand holds some of it back. In one recorded session the nose really rose 3.6° for the sidearm, 2° for the automatic and 6.8° for rockets (medians).</p>
+      <p class="small">Your hand holds some of it back. In one recorded session the nose really rose 3.6° for the sidearm, 2° for the sub machine gun and 6.8° for rockets (medians).</p>
     </div>
   </div>
 </section>
@@ -86,9 +85,19 @@
   </div>
 </section>
 
-<section id="safety">
-  <h2>Motors rest before they strain</h2>
-  <p class="lede">Each of the five powered servos has a guard. Past any of these limits it goes limp for at least 5 seconds, and the game shows which one and why.</p>
+<section id="tech">
+  <h2>Under the hood</h2>
+  <p class="lede">No added motors or sensors: six hobby servos, one USB cable and about a hundred decisions a second.</p>
+  <div class="row six">
+    <div class="card"><h3>A trigger shaped by force</h3><p>The servo always wants to sit open. How hard it may insist changes as you squeeze, which makes the spring, the wall and the snap.</p></div>
+    <div class="card"><h3>A kick for every bullet</h3><p>Each push is measured and the next one adjusted, so a tight grip and a loose one both feel it.</p></div>
+    <div class="card"><h3>Recoil by inverse kinematics</h3><p>Every shot solves for back, up and nose angle from the pose you are in, then splits it over shoulder, elbow and wrist.</p></div>
+    <div class="card"><h3>Aim that ignores the kick</h3><p>The arm is limp while you aim. The kick it makes is taken out of where the gun points.</p></div>
+    <div class="card"><h3>Rumble from the wrist</h3><p>The wrist-roll servo swings up to 4° each way. Beams shake faster as they heat.</p></div>
+    <div class="card"><h3>A motor loop of its own</h3><p>It runs apart from the game, up to 100 times a second, and decides when a shot breaks. The game only draws it.</p></div>
+  </div>
+  <h3 class="sub" id="guards">Guardrails</h3>
+  <p class="lede">Past any of these limits a servo goes limp for at least 5 seconds, and the game shows which one and why.</p>
   <div class="row five" id="dials">
     <div class="card" data-from="0" data-to=".62"><strong>50 °C</strong><span>temperature, back at 45</span></div>
     <div class="card" data-from="0" data-to=".5"><strong>0.65 A</strong><span>current, over a second</span></div>
@@ -96,18 +105,15 @@
     <div class="card" data-from=".3" data-to=".8"><strong>4.2 to 6 V</strong><span>supply</span></div>
     <div class="card" data-from="0" data-to="1"><strong>Any fault</strong><span>the servo itself reports</span></div>
   </div>
-  <p class="small">Set on one 5 V arm; check them before using other hardware. The servos' own stored protection settings are never changed.</p>
-</section>
-
-<section id="wrong">
-  <h2>What went wrong along the way</h2>
-  <div class="row four">
-    <div class="card"><svg viewBox="0 0 200 110" id="ignored" aria-hidden="true"></svg><h3>8 of 12 kicks did nothing</h3><p>Servos often ignore a target sent while they are off. Now it is sent again once they are on.</p></div>
-    <div class="card"><svg viewBox="0 0 200 110" aria-hidden="true"><path class="bar" d="M10 38h165"/><path class="bar hot" d="M10 78h72"/><text x="10" y="26">55 ms</text><text x="10" y="66">24 ms</text></svg><h3>Kicks came late</h3><p>The servos ramp up gently by default. Without the ramp they start in less than half the time.</p></div>
-    <div class="card"><svg viewBox="0 0 200 110" aria-hidden="true"><path class="ink" d="M20 92L44 40l58-4 34 6"/><path class="soft" d="M20 92L44 40l58-4 30-14"/><path class="ink" d="M150 44h34m-9-7l9 7-9 7"/><path class="hot line" d="M150 18h-26m9-7l-9 7 9 7"/></svg><h3>It kicked forward</h3><p>Turning only wrist and elbow pushed the gun toward the target. Inverse kinematics pulls it back.</p></div>
-    <div class="card"><svg viewBox="0 0 200 110" aria-hidden="true"><path class="bar" d="M35 96V46"/><path class="bar" d="M95 96V36"/><path class="bar hot" d="M155 96V26"/><text x="35" y="36" class="mid">50</text><text x="95" y="26" class="mid">60</text><text x="155" y="16" class="mid">70</text></svg><h3>Too weak to return</h3><p>At a force of 50 the trigger stayed in; at 60 it only just came back. It is 70.</p></div>
-  </div>
-  <p class="small"><b>Still open:</b> it has been played on one real arm only. The motors have also reported dips of the 5 V supply, as low as 3.9 V, and once to 4.1 V while none of them was working. The cause is unknown.</p>
+  <ul class="checks card">
+    <li><b>Kicks stay short.</b> At most 0.18 seconds and 14° for any joint.</li>
+    <li><b>Power is shared.</b> The three arm motors have one joint limit, to spare the 5 V supply.</li>
+    <li><b>Starts only in position.</b> The game waits for a comfortable pose and stops the round if you leave it.</li>
+    <li><b>Goes limp when left.</b> No word from the game for 0.7 seconds and the trigger lets go.</li>
+    <li><b>The base never pushes.</b> Its motor is only read.</li>
+    <li><b>Nothing permanent.</b> The servos' own stored protection settings are never changed.</li>
+  </ul>
+  <p class="small">Set and played on one 5 V arm; check the limits before using other hardware. The supply has dipped as low as 3.9 V for reasons not yet known.</p>
 </section>
 
 <section id="next">
@@ -140,7 +146,7 @@ python -m hexasense.game     # then open http://localhost:8790</pre>
   <p>The arm is drawn from TheRobotStudio's SO-101 model (Apache 2.0).</p>
   <p>A hobby project, not affiliated with Sony. PlayStation and DualSense are trademarks of Sony.</p>
 </footer>
-<script type="module" src="site/page.js?v=0ad39b4b"></script>
+<script type="module" src="site/page.js?v=8f0d838b"></script>
 <noscript><style>canvas, .beats, .picks { display: none }</style><p class="lede">The drawings on this page need JavaScript.</p></noscript>
 </body>
 </html>
