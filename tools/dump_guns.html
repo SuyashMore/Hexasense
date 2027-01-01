@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>Gun triangles for make_wireframes.py</title>
+<!-- Serve hexasense/web with this file copied into it; the page's text becomes the JSON that make_wireframes.py reads. -->
+<script type="importmap">{"imports":{"three":"./three/three.module.js","three/addons/":"./three/addons/"}}</script>
+<pre id="out"></pre>
+<script type="module">
+import { GUNS } from "./guns.js";
+const state = (pull, recoil) => ({ pull, recoil, charge: 0, heat: 0, loading: 0, firing: 0, ammo: 9, t: 0 });
+const b64 = a => { let s = ""; const u = new Uint8Array(a.buffer); for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
+const all = {};
+for (const [name, make] of Object.entries(GUNS)) {
+  const g = make(), groups = g.root.children.filter(c => c.name !== "hand" && c !== g.muzzle);
+  const pose = (...s) => { for (let i = 0; i < 2; i++) g.update(state(...s)); return groups.map(c => { c.updateMatrix(); return c.matrix.toArray(); }); };
+  const rest = pose(0, 0), pull = pose(1, 0), kick = pose(0, 1); pose(0, 0);
+  g.root.updateMatrixWorld(true);
+  all[name] = { muzzle: g.muzzle.position.toArray(), groups: groups.map((c, i) => {
+    const out = [], back = c.matrixWorld.clone().invert();
+    c.traverse(o => { if (!o.isMesh || !o.visible) return; const q = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()); q.applyMatrix4(back.clone().multiply(o.matrixWorld)); if (q.attributes.position.count > 6) for (const v of q.attributes.position.array) out.push(v); });
+    return { trigger: !!c.userData.pull, rest: rest[i], pull: pull[i], kick: kick[i], data: b64(new Float32Array(out)) };
+  }) };
+}
+document.getElementById("out").textContent = JSON.stringify(all);
+document.title = "done";
+</script>

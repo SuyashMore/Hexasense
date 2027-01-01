@@ -3,6 +3,7 @@
     python tools/make_diagrams.py
 """
 
+import json
 import sys
 from pathlib import Path
 
@@ -79,6 +80,19 @@ def curves():
     svg("trigger-curves.svg", 800, 480, body, "Trigger force curves for four guns")
 
 
+def site_curves():
+    """The same sweeps as numbers, for the trigger demo on the site. `at` is how far the squeeze is when the shot breaks."""
+    guns = {
+        "pistol": (dict(high=170, pull=9, wall=0.5, snap=1), 9),
+        "rapid": (dict(low=6, high=16, after=4, full=4), 18),
+        "spread": (dict(low=12, high=40, after=3, pull=11, wall=0.2), 11),
+        "rockets": (dict(low=14, high=30, after=12, full=4), 18),
+        "laser": (dict(low=10, high=38, after=38, pull=5), 5),
+    }
+    out = {name: {"at": at, "force": [force for _, force in sweep(**want)]} for name, (want, at) in guns.items()}
+    (ROOT / "docs/site/curves.json").write_text(json.dumps(out, separators=(",", ":")))
+
+
 def box(x, y, w, h, title, *lines):
     out = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{BOX}" stroke="#c3c2b7"/>',
            text(x + w / 2, y + 26, title, 14, anchor="middle", weight=600)]
@@ -106,20 +120,8 @@ def system():
     svg("system.svg", 800, 240, body, "The arm, the Python server and the browser game")
 
 
-def pull():
-    body = [HEAD]
-    body += box(20, 40, 170, 90, "Rest", "light spring holds", "the trigger at 22")
-    body += box(220, 40, 170, 90, "Take-up", "resistance rises", "as you squeeze")
-    body += box(420, 40, 170, 90, "Break", "shot fires; kick,", "snap or ticking")
-    body += box(620, 40, 160, 90, "Release", "spring carries", "the trigger home")
-    body += [arrow(190, 85, 220, 85), arrow(390, 85, 420, 85), arrow(590, 85, 620, 85),
-             f'<path d="M700 130 V165 H105 V130" fill="none" stroke="{MUTED}" stroke-width="1.5" marker-end="url(#a)"/>',
-             text(402, 185, "ready for the next pull", 12, MUTED, "middle")]
-    svg("pull-cycle.svg", 800, 200, body, "One pull of the trigger")
-
-
 OUT.mkdir(parents=True, exist_ok=True)
 curves()
+site_curves()
 system()
-pull()
 print("wrote", *sorted(p.name for p in OUT.glob("*.svg")))

@@ -2,7 +2,9 @@
 
 HexaSense turns an SO-101 leader arm into a haptic game controller. You aim by moving the arm, and its own servos push back: the trigger resists and snaps, the wrist rumbles, and the whole arm kicks when you fire. No extra hardware.
 
-**[How it works, with diagrams](https://suyashmore.github.io/hexasense/)**
+![Line animation: the arm aims, its trigger resists and gives way, its wrist rumbles, and the whole arm recoils](docs/img/film.webp)
+
+**[Try it on the site](https://suyashmore.github.io/hexasense/)**: fire the kicks and squeeze the triggers yourself, no arm needed.
 
 ![Arm Blaster](docs/img/blaster.jpg)
 
@@ -29,6 +31,22 @@ The motor side follows the finger and decides when a shot breaks; the game fires
 ![Trigger force curves](docs/img/trigger-curves.svg)
 
 **Recoil.** The joints are limp while you aim. Each shot powers them for a fraction of a second, they stop after a few degrees, and your hand brings the gun back. The game takes the kick out of your aim.
+
+![Side view of a rocket's recoil: the nose rises while shoulder, elbow and wrist turn](docs/img/recoil.webp)
+
+A rocket's kick at a quarter of real speed. The blue outline is where it aims; your hand holds some of it back.
+
+## Where it could go
+
+Concept sketches. None of these is built.
+
+| Worn for VR | A cockpit seat |
+|---|---|
+| ![Sketch: a player in a VR headset with an arm on each hip](docs/img/suit.webp) | ![Sketch: a seated player with an arm at each armrest](docs/img/seat.webp) |
+| An arm on each hip follows your hands and pushes back | Stick and throttle that stiffen and shake |
+| **Two hands** | **Touch from afar** |
+| ![Sketch: two arms drawing a bow](docs/img/bow.webp) | ![Sketch: one gripper holds a ball and the other feels it](docs/img/touch.webp) |
+| One arm is the bow, the other is the string | Feel what a second robot is gripping |
 
 ## Safety
 
@@ -84,9 +102,14 @@ Each server run records the session to `runs/arm_blaster_log.jsonl`, overwriting
 | `hexasense/web/guns.js`, `kit.js` | The gun models and the small modelling kit they are built with |
 | `hexasense/web/main.js`, `world.js`, `fx.js`, `sound.js` | The game, the city and drones, effects, sound |
 | `hexasense/web/three/` | three.js 0.188 (MIT), included so the game works offline |
+| `docs/` | The site. Its line drawings come from `tools/make_wireframes.py` |
 
-Tests run without an arm: `python -m unittest discover tests`. Redraw the diagrams with `python tools/make_diagrams.py`.
+Tests run without an arm: `python -m unittest discover tests`. Redraw the diagrams with `python tools/make_diagrams.py`, and film the animations again with `python tools/make_loops.py`.
 
 ## Status
 
 Work in progress. It has been played for several rounds, on one real arm.
+
+The arm in the drawings is made from TheRobotStudio's [SO-101 model](https://github.com/TheRobotStudio/SO-ARM100) (Apache 2.0). It shows the follower's jaws; the leader has a handle and a trigger in their place.
+
+A hobby project, not affiliated with Sony. PlayStation and DualSense are trademarks of Sony.

@@ -1,89 +1,136 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HexaSense: an SO-101 robot arm as a haptic game controller</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HexaSense: a robot arm as a haptic game controller</title>
 <meta name="description" content="Trigger feel, rumble and whole-arm recoil, using only the servos of an SO-101 leader arm.">
-<style>
-  body { font: 17px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1c1c1a; background: #fff; max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
-  h1 { font-size: 2.1rem; margin: 0 0 4px; } h2 { margin: 44px 0 8px; font-size: 1.35rem; } h3 { margin: 28px 0 4px; font-size: 1.08rem; }
-  img { max-width: 100%; height: auto; border-radius: 8px; display: block; margin: 16px 0; }
-  figure { margin: 24px 0; } figcaption { font-size: .88rem; color: #666; }
-  a { color: #2a78d6; } code, pre { font-family: ui-monospace, Menlo, monospace; font-size: .9em; }
-  pre { background: #f4f4f2; padding: 14px; border-radius: 8px; overflow-x: auto; }
-  table { border-collapse: collapse; width: 100%; font-size: .95rem; } td, th { border-bottom: 1px solid #e5e4e0; padding: 6px 8px; text-align: left; vertical-align: top; }
-  .sub { color: #666; margin-top: 0; }
-</style>
+<meta property="og:title" content="HexaSense">
+<meta property="og:description" content="A robot arm as a haptic game controller: it resists, rumbles and kicks.">
+<meta property="og:image" content="https://suyashmore.github.io/hexasense/img/cover.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3l11.3 6.5v13L16 29 4.7 22.5v-13z' fill='none' stroke='%23ff5a1f' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="site/page.css">
 </head>
 <body>
-<h1>HexaSense</h1>
-<p class="sub">A robot arm as a haptic game controller, using nothing but its own servos.</p>
-<p>An SO-101 <em>leader</em> arm is normally a controller for another robot: you move it and a second arm copies you. Here it is a game controller instead. You aim by moving it, and it pushes back: the trigger resists and snaps, the wrist rumbles, and the whole arm kicks when you fire. Each gun feels different, a bit like a PlayStation DualSense with recoil. <a href="https://github.com/SuyashMore/hexasense">Code on GitHub</a>.</p>
-<img src="img/blaster.jpg" alt="Arm Blaster: a rocket launcher in first person, drones over a night city">
+<nav aria-label="Sections"><div>
+  <a href="#top" class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l11.3 6.5v13L16 29 4.7 22.5v-13z"/></svg>HexaSense</a>
+  <a href="#recoil">Recoil</a><a href="#trigger">Trigger</a><a href="#loop">Loop</a><a href="#safety">Safety</a><a href="#next">Next</a><a href="#run">Run it</a>
+  <a href="https://github.com/SuyashMore/hexasense" class="go">GitHub</a>
+</div></nav>
 
-<h2>The hardware</h2>
-<figure>
-<img src="img/arm.png" alt="3D render of the SO-101 arm">
-<figcaption>Render of the SO-101 model by TheRobotStudio (Apache 2.0). It shows the follower's jaws; the leader has a trigger handle in their place.</figcaption>
-</figure>
-<p>Every joint is a Feetech STS3215 servo that reports its position and can be given a target and a force limit. HexaSense powers all but the base: the <strong>gripper</strong> for the trigger, <strong>wrist roll</strong> for a small rumble, and the <strong>shoulder, elbow and wrist</strong> for recoil. All six are read, for aiming.</p>
+<header id="top">
+  <h1>A robot arm you can feel</h1>
+  <p class="lede">HexaSense turns an SO-101 leader arm into a game controller. It resists, rumbles and kicks, using only its own servos.</p>
+</header>
+<section class="stage">
+  <canvas id="film" role="img" aria-label="Line drawing of the arm: it aims, its trigger resists and gives way, its wrist rumbles, and the whole arm recoils"></canvas>
+  <div class="beats" id="beats"><button id="pause" aria-label="Pause the animation">Pause</button></div>
+  <p id="note" class="note" aria-live="off"></p>
+</section>
 
-<h2>How it works</h2>
-<img src="img/system.svg" alt="The leader arm talks to a Python server over USB serial; the server talks to the browser game over local HTTP">
-<p>The game runs in the browser and tells a small Python server how the current gun should feel. The server follows your finger at up to 100 times a second, right next to the motor, and decides when the shot breaks. The game fires only when it is told to, so what you feel and what happens on screen can't disagree.</p>
-<h3>The trigger</h3>
-<p>The trick is the servo's force limit. The motor is asked to sit at the rest position, and the limit decides how hard it insists. A low limit is a light spring. Raising it as you squeeze builds resistance. Dropping it suddenly is the click of a trigger breaking. Moving the target for a moment is recoil.</p>
-<img src="img/pull-cycle.svg" alt="One pull: rest, take-up, break, release">
-<img src="img/trigger-curves.svg" alt="Force curves: the pistol builds a wall then snaps; rockets, shotgun and laser stay much lighter">
-<table>
-<tr><th>Gun</th><th>What you feel</th></tr>
-<tr><td>Kestrel, sidearm</td><td>Free travel, a wall, a crisp snap, one short kick</td></tr>
-<tr><td>Hornet, automatic</td><td>Light all the way in, then a tick for every bullet, for up to 4 seconds of one hold</td></tr>
-<tr><td>Mauler, shotgun</td><td>A long, heavy pull, a shove, then a small tick as it pumps</td></tr>
-<tr><td>Anvil, rockets</td><td>Firm to the very end, the longest kick, and a fading wrist rumble</td></tr>
-<tr><td>Helix, beam</td><td>No recoil: it stiffens as it heats, and the wrist shakes faster</td></tr>
-</table>
-<p>The automatic measures how far each tick really moved the trigger and adjusts the next one, pushing harder against a firm grip and softer in a loose one.</p>
-<h3>The recoil</h3>
-<p>Every gun but the beam kicks the arm itself. Inverse kinematics finds the joint turns that raise the gun's nose from whatever pose the arm is in: the wrist snaps first and the slower shoulder follows. Each push ends after a few degrees and the joints go limp again. The game subtracts the kick from your aim. Press T in the game to tune each gun with sliders while you pull the real trigger.</p>
-<p>A round starts only when the arm is in its start position, shown on screen as an outline to match, and stops if the arm leaves its playing range. A servo that has gone limp to protect itself is shown in red, with the reason.</p>
+<section id="recoil">
+  <h2>The whole arm kicks</h2>
+  <p class="lede">Inverse kinematics finds the three joint turns that throw the gun's nose up from the pose you are holding. Try it: this is the same maths the arm runs.</p>
+  <div class="two">
+    <figure class="card"><canvas id="side" role="img" aria-label="Side view of the arm before and after a kick"></canvas><figcaption>Blue outline: where the kick aims. Shown at a quarter of real speed.</figcaption></figure>
+    <div class="card panel">
+      <div class="picks" id="kicks"></div>
+      <label for="nose">Nose rises <output id="noseV"></output></label><input id="nose" type="range" min="0" max="14" step="0.5">
+      <label for="back">Jumps back <output id="backV"></output></label><input id="back" type="range" min="0" max="12" step="0.5">
+      <div class="joints" id="joints"></div>
+      <button class="fire" id="fire">Fire</button>
+      <p class="small">Your hand holds some of it back. In one recorded session the nose really rose 3.6° for the sidearm, 2° for the automatic and 6.8° for rockets (medians).</p>
+    </div>
+  </div>
+</section>
 
-<h2>Keeping the motors safe</h2>
-<p>A guard on each powered servo rests it for at least 5 seconds when any of these happens:</p>
-<table>
-<tr><th>Check</th><th>Limit</th></tr>
-<tr><td>Temperature</td><td>50 °C, resuming at 45 °C</td></tr>
-<tr><td>Current</td><td>about 0.65 A, smoothed over a second</td></tr>
-<tr><td>Effort</td><td>average force above 25% of full, over about 8 seconds</td></tr>
-<tr><td>Supply voltage</td><td>outside 4.2 to 6.0 V</td></tr>
-<tr><td>Motor status</td><td>any reported fault</td></tr>
-</table>
-<p>Moving effects also stop after 4 seconds, and the motors go limp if the page stops asking. Only volatile registers are written, so the servos' stored protection settings are never changed. These limits were set on one 5 V arm; check them before using other hardware.</p>
+<section id="trigger">
+  <h2>Every gun has its own trigger</h2>
+  <p class="lede">The gripper's servo pushes back while you squeeze. How hard it may push at each point is what makes one gun crisp and another heavy.</p>
+  <div class="picks" id="guns"></div>
+  <div class="two">
+    <figure class="card"><canvas id="gun" role="img" aria-label="Line drawing of the chosen gun"></canvas><figcaption id="feel"></figcaption></figure>
+    <div class="card panel">
+      <svg id="curve" viewBox="0 0 400 250" role="img" aria-label="Force against squeeze for the chosen gun"></svg>
+      <label for="squeeze">Squeeze the trigger <output id="squeezeV"></output></label><input id="squeeze" type="range" min="0" max="22" step="0.1" value="0">
+      <p class="small">Let go and it springs back, as the real one does. Force is the servo's limit, out of 1000; the curves come from the program itself, run against a pretend motor.</p>
+    </div>
+  </div>
+</section>
 
-<h2>What went wrong along the way</h2>
-<ul>
-<li><strong>Too strong.</strong> The first forces were far too much for a trigger. It only needs a little resistance.</li>
-<li><strong>A weak spring never comes home.</strong> At a force limit of 50 the trigger did not return; 60 only just managed. It is 70.</li>
-<li><strong>Recoil pulls the trigger for you.</strong> A kick could throw the trigger open far enough to look like letting go, so the ticking stopped. The trigger now has to stay open for a fifth of a second.</li>
-<li><strong>Kicks that did nothing.</strong> A servo often ignores a target that arrives while it is switched off: 8 times out of 12 in one test. Sending the target again after the power fixed it.</li>
-<li><strong>Kicks that came late.</strong> The servos ramp up gently by default, which took about 55 ms before anything moved. Without the ramp it is about 24 ms.</li>
-<li><strong>Recoil in the wrong direction.</strong> Turning only the wrist and elbow pushed the gun forward as it rose. That is why the recoil uses inverse kinematics.</li>
-</ul>
-<p><strong>Still open:</strong> it has been played on one real arm only. The motors have also reported short dips of the 5 V supply, to 4.1 V, once while none of them was working. The cause is unknown; the motors share a power budget to keep their own part of it small.</p>
+<section id="loop">
+  <h2>Feel first, then fire</h2>
+  <p class="lede">The program next to the motors decides when a shot breaks, and the game fires when told. What you feel and what you see can't disagree.</p>
+  <div class="two">
+    <div class="card ring"><svg id="ring" viewBox="0 0 400 360" role="img" aria-label="A loop of six steps"></svg></div>
+    <ol id="steps" class="card">
+      <li><b>You squeeze</b> and move the arm</li>
+      <li><b>Servos report</b> all six joints, up to 100 times a second</li>
+      <li><b>Python shapes the force</b> to the gun you hold</li>
+      <li><b>The shot breaks</b> and the resistance drops</li>
+      <li><b>The browser game fires</b></li>
+      <li><b>The arm kicks</b>, and the kick is taken out of your aim</li>
+    </ol>
+  </div>
+</section>
 
-<h2>The game</h2>
-<p><strong>Arm Blaster</strong> is a first-person shooter made with three.js. Swing and lift the arm to aim, squeeze to shoot, and hold a landing pad against drones. Shooting the floating bubbles gives you other guns.</p>
-<img src="img/helix.jpg" alt="The Helix beam rifle burning a gunship">
-<p>The guns are built in code from bevelled plates, turned tubes, rails and screws, with no model files. The trigger on screen moves with the real one, slides and pumps cycle, and the beam rifle's vents open as it heats. The screenshots were taken with the mouse, without an arm.</p>
+<section id="safety">
+  <h2>Motors rest before they strain</h2>
+  <p class="lede">Each of the five powered servos has a guard. Past any of these limits it goes limp for at least 5 seconds, and the game shows which one and why.</p>
+  <div class="row five" id="dials">
+    <div class="card" data-from="0" data-to=".62"><strong>50 °C</strong><span>temperature, back at 45</span></div>
+    <div class="card" data-from="0" data-to=".5"><strong>0.65 A</strong><span>current, over a second</span></div>
+    <div class="card" data-from="0" data-to=".25"><strong>25%</strong><span>of full force, over 8 seconds</span></div>
+    <div class="card" data-from=".3" data-to=".8"><strong>4.2 to 6 V</strong><span>supply</span></div>
+    <div class="card" data-from="0" data-to="1"><strong>Any fault</strong><span>the servo itself reports</span></div>
+  </div>
+  <p class="small">Set on one 5 V arm; check them before using other hardware. The servos' own stored protection settings are never changed.</p>
+</section>
 
-<h2>Run it</h2>
-<p>You need a calibrated SO-101 leader and an environment with <a href="https://github.com/huggingface/lerobot">LeRobot</a>. Keep the arm clear: this drives real motors.</p>
-<pre>git clone https://github.com/SuyashMore/hexasense
+<section id="wrong">
+  <h2>What went wrong along the way</h2>
+  <div class="row four">
+    <div class="card"><svg viewBox="0 0 200 110" id="ignored" aria-hidden="true"></svg><h3>8 of 12 kicks did nothing</h3><p>Servos often ignore a target sent while they are off. Now it is sent again once they are on.</p></div>
+    <div class="card"><svg viewBox="0 0 200 110" aria-hidden="true"><path class="bar" d="M10 38h165"/><path class="bar hot" d="M10 78h72"/><text x="10" y="26">55 ms</text><text x="10" y="66">24 ms</text></svg><h3>Kicks came late</h3><p>The servos ramp up gently by default. Without the ramp they start in less than half the time.</p></div>
+    <div class="card"><svg viewBox="0 0 200 110" aria-hidden="true"><path class="ink" d="M20 92L44 40l58-4 34 6"/><path class="soft" d="M20 92L44 40l58-4 30-14"/><path class="ink" d="M150 44h34m-9-7l9 7-9 7"/><path class="hot line" d="M150 18h-26m9-7l-9 7 9 7"/></svg><h3>It kicked forward</h3><p>Turning only wrist and elbow pushed the gun toward the target. Inverse kinematics pulls it back.</p></div>
+    <div class="card"><svg viewBox="0 0 200 110" aria-hidden="true"><path class="bar" d="M35 96V46"/><path class="bar" d="M95 96V36"/><path class="bar hot" d="M155 96V26"/><text x="35" y="36" class="mid">50</text><text x="95" y="26" class="mid">60</text><text x="155" y="16" class="mid">70</text></svg><h3>Too weak to return</h3><p>At a force of 50 the trigger stayed in; at 60 it only just came back. It is 70.</p></div>
+  </div>
+  <p class="small"><b>Still open:</b> it has been played on one real arm only. The motors have also reported dips of the 5 V supply, to 4.1 V, once while none of them was working. The cause is unknown.</p>
+</section>
+
+<section id="next">
+  <h2>Where it could go</h2>
+  <p class="lede">Concept sketches. None of these is built.</p>
+  <div class="concepts">
+    <figure class="card"><span class="flag">Concept</span><canvas data-concept="suit" role="img" aria-label="Sketch: a player in a VR headset with an arm on each hip"></canvas><figcaption><b>Worn for VR</b> An arm on each hip follows your hands and pushes back.</figcaption></figure>
+    <figure class="card"><span class="flag">Concept</span><canvas data-concept="seat" role="img" aria-label="Sketch: a seated player with an arm at each armrest"></canvas><figcaption><b>A cockpit seat</b> Stick and throttle that stiffen with speed and shake in a stall.</figcaption></figure>
+    <figure class="card"><span class="flag">Concept</span><canvas data-concept="bow" role="img" aria-label="Sketch: two arms drawing a bow"></canvas><figcaption><b>Two hands</b> One arm is the bow, the other is the string.</figcaption></figure>
+    <figure class="card"><span class="flag">Concept</span><canvas data-concept="touch" role="img" aria-label="Sketch: one gripper holds a ball and the other feels it"></canvas><figcaption><b>Touch from afar</b> Feel what a second robot is gripping.</figcaption></figure>
+  </div>
+</section>
+
+<section id="game">
+  <h2>The game: Arm Blaster</h2>
+  <p class="lede">A first-person shooter built for it. Swing the arm to aim, squeeze to shoot, hold a landing pad against drones.</p>
+  <img src="img/blaster.jpg" alt="Arm Blaster: a rocket launcher aimed at drones over a neon city" loading="lazy" width="1440" height="900">
+</section>
+
+<section id="run">
+  <h2>Run it</h2>
+  <p class="lede">You need a calibrated SO-101 leader and <a href="https://github.com/huggingface/lerobot">LeRobot</a>. Keep the arm clear: this drives real motors. Without an arm it plays with the mouse.</p>
+  <pre class="card">git clone https://github.com/SuyashMore/hexasense
 cd hexasense
 export LEADER_PORT=/dev/tty.usbmodemXXXX
-python -m hexasense.game</pre>
-<p>Then open <code>http://localhost:8790</code>. Without an arm it plays with the mouse.</p>
-<p class="sub">A hobby project, not affiliated with Sony. PlayStation and DualSense are trademarks of Sony.</p>
+python -m hexasense.game     # then open http://localhost:8790</pre>
+</section>
+
+<footer>
+  <p>The arm is drawn from TheRobotStudio's SO-101 model (Apache 2.0). It shows the follower's jaws; the leader has a handle and a trigger in their place.</p>
+  <p>A hobby project, not affiliated with Sony. PlayStation and DualSense are trademarks of Sony.</p>
+</footer>
+<script type="module" src="site/page.js"></script>
+<noscript><style>canvas, .beats, .picks { display: none }</style><p class="lede">The drawings on this page need JavaScript.</p></noscript>
 </body>
 </html>
