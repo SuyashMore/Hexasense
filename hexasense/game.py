@@ -133,7 +133,7 @@ LOG.parent.mkdir(exist_ok=True)
 log_file = LOG.open("w", buffering=1)
 reader = threading.Thread(target=read_leader, daemon=True)
 reader.start()
-for sig in (signal.SIGTERM, signal.SIGHUP):  # stop like Ctrl+C, so the trigger is switched off
+for sig in filter(None, (signal.SIGTERM, getattr(signal, "SIGHUP", None))):  # stop like Ctrl+C (Windows has no SIGHUP)
     signal.signal(sig, signal.default_int_handler)
 print(f"Arm Blaster http://localhost:{args.port}   (Ctrl+C to quit)")
 try:

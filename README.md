@@ -75,20 +75,82 @@ The limits are in `hexasense/haptics.py`. They have been tuned on one 5 V leader
 
 ## Setup
 
-You need a calibrated SO-101 leader arm and an environment with [LeRobot](https://github.com/huggingface/lerobot) installed, including Feetech support.
+No build step and no `npm`: three.js is included. [Just want to play?](https://suyashmore.github.io/Hexasense/#game) The browser version needs no install.
+
+Tested on macOS with Python 3.12. Linux should work; Windows is untested.
+
+### Without an arm
+
+You get the game on your own computer, with keyboard or mouse and no haptics. It needs Python 3 and NumPy.
 
 ```bash
-export LEADER_PORT=/dev/tty.usbmodemXXXX   # your arm's port; lerobot-find-port shows it
-export LEADER_ID=leader                    # the id you calibrated it under
-```
-
-Run from the repository root, in that environment:
-
-```bash
+git clone https://github.com/SuyashMore/Hexasense.git
+cd Hexasense
+python3 -m venv .venv
+source .venv/bin/activate
+pip install numpy
 python -m hexasense.game
 ```
 
-Then open http://localhost:8790. Without an arm, the game still runs on the keyboard or mouse.
+Then open http://localhost:8790. The terminal stays busy while the game runs; Ctrl+C stops it.
+
+### With an SO-101 leader arm
+
+You need an assembled leader arm (the 5 V one), with its motor IDs set as in LeRobot's [SO-101 guide](https://huggingface.co/docs/lerobot/so101), on USB and powered.
+
+1. Get the code, if you haven't:
+
+   ```bash
+   git clone https://github.com/SuyashMore/Hexasense.git
+   cd Hexasense
+   ```
+
+2. Install [LeRobot](https://github.com/huggingface/lerobot) with Feetech motor support, in an environment with Python 3.12 or newer:
+
+   ```bash
+   conda create -n lerobot python=3.12 -y
+   conda activate lerobot
+   pip install "lerobot[feetech]"
+   ```
+
+3. Find the arm's port:
+
+   ```bash
+   lerobot-find-port
+   ```
+
+   It looks like `/dev/tty.usbmodemXXXX` on macOS and `/dev/ttyACM0` on Linux. If Linux refuses to open it, add yourself to the port's group (usually `dialout`) and log in again.
+
+4. Tell HexaSense the port and the arm's name, in the terminal you will run it from:
+
+   ```bash
+   export LEADER_PORT=/dev/tty.usbmodemXXXX   # your port from step 3
+   export LEADER_ID=leader
+   ```
+
+5. Calibrate the arm. Skip this if you already have, and set `LEADER_ID` above to the id you used then.
+
+   ```bash
+   lerobot-calibrate --teleop.type=so101_leader --teleop.port=$LEADER_PORT --teleop.id=$LEADER_ID
+   ```
+
+6. Read [Safety](#safety), keep the arm clear, and start the game from the repository root:
+
+   ```bash
+   python -m hexasense.game
+   ```
+
+7. Open http://localhost:8790 and move the arm into the pose the screen shows. The round starts once you are there.
+
+### If something fails
+
+| What you see | What to do |
+|---|---|
+| A message about the `lerobot` environment, or a missing module | `conda activate lerobot`, then start the game again |
+| The arm does not connect | Check power, USB and `LEADER_PORT`, and close anything else using the port, such as teleoperation or recording |
+| A calibration file is not found | Run step 5, or set `LEADER_ID` to the id you calibrated under |
+| `Address already in use` | Another copy is running, or use `python -m hexasense.game --port 8791` |
+| A motor goes limp mid-game | A guard tripped. It comes back after at least 5 seconds |
 
 ## Arm Blaster controls
 
