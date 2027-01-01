@@ -21,6 +21,10 @@ class PretendMotor:
     def read(self, name, motor, normalize=True):
         return self.values.get(name, 0)
 
+    def sync_write(self, name, values, normalize=True):
+        for motor, value in values.items():
+            self.write(name, motor, value, normalize)
+
     def write(self, name, motor, value, normalize=True):
         self.values[name] = value
 
@@ -49,12 +53,12 @@ def svg(name, width, height, body, label):
 
 
 def curves():
-    # the same numbers the page sends (shooter.html, feel()), with its full-force setting
+    # the same numbers the page sends (web/arm.js, FEEL)
     guns = [
-        ("Pistol", "a wall, then a snap", sweep(high=180, pull=9, snap=1)),
-        ("Rockets", "firm, fires only fully closed", sweep(low=14, high=20, after=12, pull=18, full=4)),
-        ("Scatter shot", "heavy, then it gives", sweep(low=11, high=20, after=3, pull=7)),
-        ("Laser, hot", "stiffens as it heats", sweep(low=10, high=34, after=32, pull=5)),
+        ("Pistol", "free travel, a wall, then a snap", sweep(high=170, pull=9, wall=0.5, snap=1)),
+        ("Rockets", "firm, fires only fully closed", sweep(low=14, high=30, after=12, full=4)),
+        ("Shotgun", "long and heavy, then it gives", sweep(low=12, high=40, after=3, pull=11, wall=0.2)),
+        ("Laser, hot", "stiffens as it heats", sweep(low=10, high=38, after=38, pull=5)),
     ]
     body = [text(24, 30, "Force on the trigger while squeezing", 17, weight=600),
             text(24, 50, "Motor force limit (of 1000) against how far the trigger has been squeezed, from rest (0) to closed (22)", 12, MUTED)]
@@ -91,13 +95,13 @@ HEAD = (f'<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth
 
 def system():
     body = [HEAD]
-    body += box(20, 50, 190, 150, "SO-101 leader arm", "6 × STS3215 servos", "gripper = trigger", "wrist roll = rumble")
-    body += box(305, 50, 190, 150, "game.py + haptics.py", "Python, about 60 Hz", "reads the joints", "shapes the force", "guards the motors")
-    body += box(590, 50, 190, 150, "Game in the browser", "HTML canvas", "aims and fires", "describes how the", "trigger should feel")
+    body += box(20, 50, 190, 150, "SO-101 leader arm", "6 × STS3215 servos", "gripper = trigger", "wrist roll = rumble", "the rest = recoil")
+    body += box(305, 50, 190, 150, "game.py + haptics.py", "Python, up to 100 Hz", "decides when a shot breaks", "shapes the force", "guards the motors")
+    body += box(590, 50, 190, 150, "Game in the browser", "three.js, in 3D", "fires when told to", "describes how each", "gun should feel")
     body += [arrow(210, 95, 305, 95), text(257, 86, "positions", 12, INK, "middle"),
              arrow(305, 160, 210, 160), text(257, 178, "force, goal", 12, INK, "middle"),
-             arrow(495, 95, 590, 95), text(542, 86, "GET /pose", 12, INK, "middle"),
-             arrow(590, 160, 495, 160), text(542, 178, "POST /haptics", 12, INK, "middle"),
+             arrow(495, 95, 590, 95), text(542, 86, "pose, shots", 12, INK, "middle"),
+             arrow(590, 160, 495, 160), text(542, 178, "gun feel", 12, INK, "middle"),
              text(257, 222, "USB serial", 12, MUTED, "middle"), text(542, 222, "HTTP, this computer only", 12, MUTED, "middle")]
     svg("system.svg", 800, 240, body, "The arm, the Python server and the browser game")
 

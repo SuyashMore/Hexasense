@@ -1,4 +1,4 @@
-"""Arm Blaster, a shooting game played with the leader arm. Only the leader arm is opened; its trigger and wrist-roll motors are powered for haptics.
+"""Arm Blaster, a shooting game played with the leader arm. Only the leader arm is opened; all but its base motor are powered, for haptics.
 
     conda run -n lerobot --no-capture-output python -m hexasense.game
 
@@ -16,7 +16,9 @@ from pathlib import Path
 
 from hexasense import haptics
 
-PAGES = {"/": "shooter.html"}
+WEB = Path(__file__).resolve().parent / "web"
+TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8"}
+RATE = 100  # times a second the trigger is read and driven, if the bus keeps up
 state = {"ok": False, "error": "connecting to the leader arm"}
 wanted = (haptics.OFF, 0.0)  # what the page last asked of the trigger, and when
 stop = threading.Event()
@@ -40,25 +42,41 @@ def read_leader():
         state = {"ok": False, "error": f"{e} (use the lerobot conda env)"}
         return
     while not stop.is_set():
-        bus = None
+        bus, parts = None, ()
         try:
             bus = open_bus()
             bus.disable_torque()
-            trigger, wrist = haptics.Trigger(bus), haptics.Wrist(bus)
+            parts = trigger, wrist, kick = haptics.Trigger(bus), haptics.Wrist(bus), haptics.Kick(bus)
             while not stop.is_set():
+                began = time.monotonic()
                 pose = read(bus)
-                state = {"ok": True, "pose": pose, "resting": trigger.guard.reason or wrist.guard.reason}
                 want, at = wanted
                 now = time.monotonic()
+                kick.update(want, now - at, now, pose, hold=bool(trigger.guard.reason) or trigger.spent(now))
+                trigger.ceiling = haptics.LIFT_TRIGGER if kick.active else haptics.MAX_MOTION
                 trigger.update(want, now - at, now, pose["gripper"])
-                wrist.update(want, now - at, now, pose["wrist_roll"])
+                wrist.update(want, now - at, now, pose["wrist_roll"], hold=bool(kick.active))
+                guards = {"Trigger": trigger.guard, "Rumble": wrist.guard, "Wrist": kick.guards["wrist_flex"],
+                          "Elbow": kick.guards["elbow_flex"], "Shoulder": kick.guards["shoulder_lift"]}
+                resting = next((g.reason for g in guards.values() if g.reason), None)
                 record({"grip": round(pose["gripper"], 1), "force": trigger.force, "goal": trigger.goal,
-                        "broken": trigger.broken, "rest": trigger.guard.reason})
-                time.sleep(1 / 60)
+                        "pulled": trigger.pulled, "tick": trigger.tick_force and round(trigger.tick_force), "rest": resting,
+                        "limp": [n for n, g in guards.items() if g.reason], "load": [round(g.load(), 2) for g in guards.values()],
+                        "lift": round(pose["shoulder_lift"], 1), "elbow": round(pose["elbow_flex"], 1), "flex": round(pose["wrist_flex"], 1),
+                        "kicking": len(kick.active), "moved": kick.moved, "volts": trigger.guard.volts})
+                state = {"ok": True, "pose": pose, "pulled": trigger.pulled, "pulls": trigger.pulls, "gun": trigger.gun,
+                         "shift": round(kick.shift, 2), "resting": resting,
+                         "motors": {n: g.status(now) for n, g in guards.items()}}
+                time.sleep(0.001 if kick.active else max(0.001, 1 / RATE - (time.monotonic() - began)))
         except Exception as e:  # unplugged, unpowered or port busy: say why and retry
             state = {"ok": False, "error": " ".join(str(e).split())[:90] or type(e).__name__}
         finally:
             if bus is not None and bus.is_connected:
+                try:
+                    for part in parts:
+                        part.close()  # limp, with its settings put back
+                except Exception:
+                    pass
                 try:
                     bus.disconnect()  # also turns every motor's torque off
                 except Exception:
@@ -70,11 +88,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/pose":
             body, kind = json.dumps(state).encode(), "application/json"
-        elif self.path in PAGES:
-            body, kind = Path(__file__).with_name(PAGES[self.path]).read_bytes(), "text/html; charset=utf-8"
         else:
-            self.send_error(404)
-            return
+            file = (WEB / (self.path.split("?")[0].lstrip("/") or "index.html")).resolve()
+            if not file.is_relative_to(WEB) or file.suffix not in TYPES or not file.is_file():
+                self.send_error(404)
+                return
+            body, kind = file.read_bytes(), TYPES[file.suffix]
         self.send_response(200)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))

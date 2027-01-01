@@ -20,29 +20,32 @@
 <h1>HexaSense</h1>
 <p class="sub">Adaptive triggers on an SO-101 leader arm, using nothing but its own six servos.</p>
 <p>An SO-101 <em>leader</em> arm is normally a controller for another robot: you move it and a second arm copies you. Here it is a game controller instead. Its gripper is the trigger, and the gripper's servo pushes back, so each gun feels different, a bit like a PlayStation DualSense. <a href="https://github.com/SuyashMore/hexasense">Code on GitHub</a>.</p>
-<img src="img/blaster.png" alt="Arm Blaster: aliens over a night skyline, a rocket leaving the cannon">
+<img src="img/blaster.jpg" alt="Arm Blaster: a rocket launcher in first person, drones over a night city">
 
 <h2>The hardware</h2>
 <figure>
 <img src="img/arm.png" alt="3D render of the SO-101 arm">
 <figcaption>Render of the SO-101 model by TheRobotStudio (Apache 2.0). It shows the follower's jaws; the leader has a trigger handle in their place.</figcaption>
 </figure>
-<p>Every joint is a Feetech STS3215 servo that reports its position and can be given a target and a force limit. HexaSense powers only two of them: the <strong>gripper</strong> for the trigger, and <strong>wrist roll</strong> for a small rumble. The other four are only read, for aiming.</p>
+<p>Every joint is a Feetech STS3215 servo that reports its position and can be given a target and a force limit. HexaSense powers all but the base: the <strong>gripper</strong> for the trigger, <strong>wrist roll</strong> for a small rumble, and the <strong>shoulder, elbow and wrist</strong> for recoil. All six are read, for aiming.</p>
 
 <h2>How it works</h2>
 <img src="img/system.svg" alt="The leader arm talks to a Python server over USB serial; the server talks to the browser game over local HTTP">
-<p>The game runs in the browser. About 25 times a second it tells a small Python server how the trigger should feel. The server works out the force at about 60 Hz, next to the motor, so the break is felt the moment your finger reaches it.</p>
+<p>The game runs in the browser and tells a small Python server how the current gun should feel. The server follows your finger at up to 100 times a second, right next to the motor, and decides when the shot breaks. The game fires only when it is told to, so what you feel and what happens on screen can't disagree.</p>
 <p>The trick is the servo's force limit. The motor is asked to sit at the rest position, and the limit decides how hard it insists. A low limit is a light spring. Raising it as you squeeze builds resistance. Dropping it suddenly is the click of a trigger breaking. Moving the target for a moment is recoil.</p>
 <img src="img/pull-cycle.svg" alt="One pull: rest, take-up, break, release">
-<img src="img/trigger-curves.svg" alt="Force curves: the pistol builds a wall then snaps; rockets, scatter shot and laser stay much lighter">
+<img src="img/trigger-curves.svg" alt="Force curves: the pistol builds a wall then snaps; rockets, shotgun and laser stay much lighter">
 <table>
 <tr><th>Gun</th><th>What you feel</th></tr>
-<tr><td>Pistol</td><td>Resistance climbs into a wall, snaps through, one kick</td></tr>
-<tr><td>Rapid fire</td><td>Pull fully, then a tick per bullet for up to 4 seconds of one hold</td></tr>
-<tr><td>Rockets</td><td>Fires only when fully closed, with a heavy kick</td></tr>
-<tr><td>Scatter shot</td><td>Heavy all the way, then it gives</td></tr>
-<tr><td>Laser</td><td>Stiffens as it heats, with a wrist rumble and no recoil</td></tr>
+<tr><td>Kestrel, sidearm</td><td>Free travel, a wall, a crisp snap, one short kick</td></tr>
+<tr><td>Hornet, automatic</td><td>Light all the way in, then a tick for every bullet, for up to 4 seconds of one hold</td></tr>
+<tr><td>Mauler, shotgun</td><td>A long, heavy pull, a shove, then a small tick as it pumps</td></tr>
+<tr><td>Anvil, rockets</td><td>Firm to the very end, the longest kick, and a fading wrist rumble</td></tr>
+<tr><td>Helix, beam</td><td>No recoil: it stiffens as it heats, and the wrist shakes faster</td></tr>
 </table>
+<p>The automatic measures how far each tick really moved the trigger and adjusts the next one, pushing harder against a firm grip and softer in a loose one.</p>
+<p>Every gun but the beam also kicks the arm itself. Inverse kinematics finds the joint turns that raise the gun's nose from whatever pose the arm is in: the wrist snaps first and the slower shoulder follows. Each push ends after a few degrees and the joints go limp again. The game subtracts the kick from your aim. Press T in the game to tune each gun with sliders while you pull the real trigger.</p>
+<p>A round starts only when the arm is in its start position, shown on screen as an outline to match, and stops if the arm leaves its playing range. A servo that has gone limp to protect itself is shown in red, with the reason.</p>
 
 <h2>Keeping the motors safe</h2>
 <p>A guard on each powered servo rests it for at least 5 seconds when any of these happens:</p>
@@ -60,14 +63,14 @@
 <ul>
 <li><strong>Too strong.</strong> The first forces were far too much for a trigger. It only needs a little resistance.</li>
 <li><strong>A weak spring never comes home.</strong> At a force limit of 50 the trigger did not return; 60 only just managed. It is 70.</li>
-<li><strong>Recoil pulls the trigger for you.</strong> A kick could throw the trigger open far enough to look like letting go, so the ticking stopped. The trigger now has to stay open for a quarter of a second.</li>
+<li><strong>Recoil pulls the trigger for you.</strong> A kick could throw the trigger open far enough to look like letting go, so the ticking stopped. The trigger now has to stay open for a fifth of a second.</li>
 </ul>
-<p><strong>Still open:</strong> that last fix and the current rapid-fire kick have not been tried on the real trigger. The motor also reported a low supply voltage (3.7 to 4.0 V) twice in one round, cause unknown.</p>
+<p><strong>Still open:</strong> the 3D version and its new trigger logic have been played for a few rounds on one real arm. The arm recoil has been measured and played with on it. Driving every motor at once pulls the 5 V supply down (to 4.1 V once), so the motors now share a power budget.</p>
 
 <h2>The game</h2>
-<p><strong>Arm Blaster:</strong> swing and lift the arm to aim, squeeze to shoot, and shoot the glowing orbs for other guns.</p>
-<img src="img/title.png" alt="Arm Blaster title screen">
-<p>The screenshots were taken with the mouse version, without an arm.</p>
+<p><strong>Arm Blaster</strong> is a first-person shooter made with three.js. Swing and lift the arm to aim, squeeze to shoot, and hold a landing pad against drones. Shooting the floating bubbles gives you other guns.</p>
+<img src="img/helix.jpg" alt="The Helix beam rifle burning a gunship">
+<p>The guns are built in code from bevelled plates, turned tubes, rails and screws, with no model files. The trigger on screen moves with the real one, slides and pumps cycle, and the beam rifle's vents open as it heats. The screenshots were taken with the mouse, without an arm.</p>
 
 <h2>Run it</h2>
 <p>You need a calibrated SO-101 leader and an environment with <a href="https://github.com/huggingface/lerobot">LeRobot</a>. Keep the arm clear: this drives real motors.</p>
