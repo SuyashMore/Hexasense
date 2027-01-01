@@ -4,7 +4,7 @@ HexaSense turns an SO-101 leader arm into a haptic game controller. You aim by m
 
 ![Line animation: the arm aims, its trigger resists and gives way, its wrist rumbles, and the whole arm recoils](docs/img/film.webp)
 
-**[Try it on the site](https://suyashmore.github.io/hexasense/)**: fire the kicks and squeeze the triggers yourself, no arm needed.
+**[Try it on the site](https://suyashmore.github.io/Hexasense/)**: fire the kicks and squeeze the triggers yourself, no arm needed.
 
 ![Arm Blaster](docs/img/blaster.jpg)
 

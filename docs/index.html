@@ -7,7 +7,7 @@
 <meta name="description" content="Trigger feel, rumble and whole-arm recoil, using only the servos of an SO-101 leader arm.">
 <meta property="og:title" content="HexaSense">
 <meta property="og:description" content="A robot arm as a haptic game controller: it resists, rumbles and kicks.">
-<meta property="og:image" content="https://suyashmore.github.io/hexasense/img/cover.jpg">
+<meta property="og:image" content="https://suyashmore.github.io/Hexasense/img/cover.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3l11.3 6.5v13L16 29 4.7 22.5v-13z' fill='none' stroke='%23ff5a1f' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap">
@@ -17,7 +17,7 @@
 <nav aria-label="Sections"><div>
   <a href="#top" class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l11.3 6.5v13L16 29 4.7 22.5v-13z"/></svg>HexaSense</a>
   <a href="#recoil">Recoil</a><a href="#trigger">Trigger</a><a href="#loop">Loop</a><a href="#safety">Safety</a><a href="#next">Next</a><a href="#run">Run it</a>
-  <a href="https://github.com/SuyashMore/hexasense" class="go">GitHub</a>
+  <a href="https://github.com/SuyashMore/Hexasense" class="go">GitHub</a>
 </div></nav>
 
 <header id="top">
@@ -120,8 +120,8 @@
 <section id="run">
   <h2>Run it</h2>
   <p class="lede">You need a calibrated SO-101 leader and <a href="https://github.com/huggingface/lerobot">LeRobot</a>. Keep the arm clear: this drives real motors. Without an arm it plays with the mouse.</p>
-  <pre class="card">git clone https://github.com/SuyashMore/hexasense
-cd hexasense
+  <pre class="card">git clone https://github.com/SuyashMore/Hexasense
+cd Hexasense
 export LEADER_PORT=/dev/tty.usbmodemXXXX
 python -m hexasense.game     # then open http://localhost:8790</pre>
 </section>
