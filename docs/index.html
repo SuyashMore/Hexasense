@@ -11,8 +11,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3l11.3 6.5v13L16 29 4.7 22.5v-13z' fill='none' stroke='%23ff5a1f' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap">
-<link rel="stylesheet" href="site/page.css?v=b54ef560">
-<script type="importmap">{ "imports": { "./site/wire.js": "./site/wire.js?v=b54ef560", "./site/scenes.js": "./site/scenes.js?v=b54ef560" } }</script>
+<link rel="stylesheet" href="site/page.css?v=74f299df">
+<script type="importmap">{ "imports": { "./site/wire.js": "./site/wire.js?v=74f299df", "./site/scenes.js": "./site/scenes.js?v=74f299df", "./site/hoodA.js": "./site/hoodA.js?v=74f299df", "./site/hoodB.js": "./site/hoodB.js?v=74f299df" } }</script>
 </head>
 <body>
 <nav aria-label="Sections"><div>
@@ -88,14 +88,14 @@
 
 <section id="tech">
   <h2>Under the hood</h2>
-  <p class="lede">No added motors or sensors: six hobby servos, one USB cable and about a hundred decisions a second.</p>
+  <p class="lede">No added motors or sensors: six hobby servos, one USB cable and about a hundred decisions a second. <span class="scaled">Motion in these drawings is larger than real.</span></p>
   <div class="row six">
-    <div class="card"><h3>A trigger shaped by force</h3><p>The servo always wants to sit open. How hard it may insist changes as you squeeze, which makes the spring, the wall and the snap.</p></div>
-    <div class="card"><h3>A kick for every bullet</h3><p>Each push is measured and the next one adjusted, so a tight grip and a loose one both feel it.</p></div>
-    <div class="card"><h3>Recoil by inverse kinematics</h3><p>Every shot solves for back, up and nose angle from the pose you are in, then splits it over shoulder, elbow and wrist.</p></div>
-    <div class="card"><h3>Aim that ignores the kick</h3><p>The arm is limp while you aim. The kick it makes is taken out of where the gun points.</p></div>
-    <div class="card"><h3>Rumble from the wrist</h3><p>The wrist-roll servo swings up to 4° each way. Beams shake faster as they heat.</p></div>
-    <div class="card"><h3>A motor loop of its own</h3><p>It runs apart from the game, up to 100 times a second, and decides when a shot breaks. The game only draws it.</p></div>
+    <div class="card"><canvas data-hood="trigger" role="img" aria-label="The trigger being squeezed: the force builds, then lets go as the shot breaks."></canvas><h3>A trigger shaped by force</h3><p>The servo always wants to sit open. How hard it may insist changes as you squeeze, which makes the spring, the wall and the snap.</p></div>
+    <div class="card"><canvas data-hood="bullet" role="img" aria-label="The trigger bounces once per bullet while the pushes adjust until every bounce matches."></canvas><h3>A kick for every bullet</h3><p>Each push is measured and the next one adjusted, so a tight grip and a loose one both feel it.</p></div>
+    <div class="card"><canvas data-hood="recoil" role="img" aria-label="The arm kicks back and up, with the turn shared over shoulder, elbow and wrist."></canvas><h3>Recoil by inverse kinematics</h3><p>Every shot solves for back, up and nose angle from the pose you are in, then splits it over shoulder, elbow and wrist.</p></div>
+    <div class="card"><canvas data-hood="aim" role="img" aria-label="The arm kicks up while the crosshair stays on its target."></canvas><h3>Aim that ignores the kick</h3><p>The arm is limp while you aim. The kick it makes is taken out of where the gun points.</p></div>
+    <div class="card"><canvas data-hood="rumble" role="img" aria-label="The wrist shakes, faster and faster as the beam heats up."></canvas><h3>Rumble from the wrist</h3><p>The wrist-roll servo swings up to 4° each way. Beams shake faster as they heat.</p></div>
+    <div class="card"><canvas data-hood="loop" role="img" aria-label="A fast motor loop sends a shot across to a slower game screen."></canvas><h3>A motor loop of its own</h3><p>It runs apart from the game, up to 100 times a second, and decides when a shot breaks. The game only draws it.</p></div>
   </div>
   <h3 class="sub" id="guards">Guardrails</h3>
   <p class="lede">Past any of these limits a servo goes limp for at least 5 seconds, and the game shows which one and why.</p>
@@ -147,7 +147,7 @@ python -m hexasense.game     # then open http://localhost:8790</pre>
   <p><a href="https://github.com/SuyashMore/Hexasense/blob/main/LICENSE">MIT licence</a>. The arm is drawn from TheRobotStudio's SO-101 model (Apache 2.0).</p>
   <p>A hobby project, not affiliated with Sony. PlayStation and DualSense are trademarks of Sony.</p>
 </footer>
-<script type="module" src="site/page.js?v=b54ef560"></script>
+<script type="module" src="site/page.js?v=74f299df"></script>
 <noscript><style>canvas, .beats, .picks { display: none }</style><p class="lede">The drawings on this page need JavaScript.</p></noscript>
 </body>
 </html>

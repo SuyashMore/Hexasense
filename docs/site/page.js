@@ -1,6 +1,8 @@
 // Plays the pictures: each one is drawn only while it is on screen.
 import { works, loadArm, loadGuns, recoil } from "./wire.js";
 import { film, side, gunSide, gunView, concept, BEATS, LENGTH, HOLD } from "./scenes.js";
+import { hoodA, lengthsA, stillsA } from "./hoodA.js";
+import { hoodB, lengthsB, stillsB } from "./hoodB.js";
 
 const $ = id => document.getElementById(id), calm = matchMedia("(prefers-reduced-motion: reduce)").matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const svg = (tag, attrs, text = "") => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.textContent = text; return e; };
@@ -118,5 +120,9 @@ async function start() {
   pick("pistol");
 
   for (const c of document.querySelectorAll("[data-concept]")) { let t = { bow: 1.5, touch: 1.3 }[c.dataset.concept] || 0.5; picture(c, (g, dt) => { t += calm ? 0 : dt; concept(g, arm, c.dataset.concept, t); }); }
+
+  // under the hood: one loop for each card, half of them drawn each frame
+  const hood = { ...hoodA, ...hoodB }, lengths = { ...lengthsA, ...lengthsB }, stills = { ...stillsA, ...stillsB };
+  for (const [i, c] of document.querySelectorAll("[data-hood]").entries()) { const k = c.dataset.hood; let t = calm ? stills[k] : 0, turn = i; picture(c, (g, dt) => { if (!calm) { t = (t + dt) % lengths[k]; if (turn++ % 2) return; } hood[k](g, { arm, guns, curves }, t); }); }
 }
-start().catch(e => { console.error(e); const img = Object.assign(new Image(), { src: "img/cover.jpg", alt: "The HexaSense arm" }); img.style.cssText = "max-width:100%"; $("film").replaceWith(img); document.querySelectorAll("#beats, .two canvas, .concepts canvas, #guns").forEach(n => n.hidden = true); });
+start().catch(e => { console.error(e); const img = Object.assign(new Image(), { src: "img/cover.jpg", alt: "The HexaSense arm" }); img.style.cssText = "max-width:100%"; $("film").replaceWith(img); document.querySelectorAll("#beats, .two canvas, .concepts canvas, .six canvas, #guns").forEach(n => n.hidden = true); });

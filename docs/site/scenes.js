@@ -162,7 +162,7 @@ export function side(g, arm, kick, t, push, larger = 1) {
   if (t !== null && t < 0.5) strands(g, cam, a.muzzle, [a.muzzle[0] + 0.2, 0, a.muzzle[2]], { t: t * 20, color: RECOIL, from: Math.max(0, t / 0.5 * 1.6 - 0.6), to: 1 - (1 - t / 0.5) ** 3, fade: 1 - t / 0.5, spread: 0.03, out: 1, turns: 0.3 });
   draw(g, cam, now.parts);
   for (const [q, c] of [[a, INK], [b, RECOIL]]) { const d = q.muzzle.map((v, i) => v + q.aim[i] * 0.12); g.setLineDash([6 * r, 5 * r]); g.strokeStyle = c; g.lineWidth = 1.6 * r; g.beginPath(); g.moveTo(...project(cam, q.muzzle, w, h)); g.lineTo(...project(cam, d, w, h)); g.stroke(); g.setLineDash([]); }
-  for (const j of [1, 2, 3]) { const p = project(cam, now.joints[j], w, h); g.fillStyle = "#fff"; g.strokeStyle = RECOIL; g.lineWidth = 2.4 * r; hexagon(g, ...p, 8 * r); g.fill(); g.stroke(); }
+  for (const j of [2, 3, 4]) { const p = project(cam, now.joints[j], w, h); g.fillStyle = "#fff"; g.strokeStyle = RECOIL; g.lineWidth = 2.4 * r; hexagon(g, ...p, 8 * r); g.fill(); g.stroke(); }
   return turn;
 }
 
