@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HexaSense: adaptive triggers on an SO-101 arm</title>
-<meta name="description" content="PlayStation-style haptic triggers using only the servos of an SO-101 leader arm.">
+<title>HexaSense: an SO-101 robot arm as a haptic game controller</title>
+<meta name="description" content="Trigger feel, rumble and whole-arm recoil, using only the servos of an SO-101 leader arm.">
 <style>
   body { font: 17px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1c1c1a; background: #fff; max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
-  h1 { font-size: 2.1rem; margin: 0 0 4px; } h2 { margin: 44px 0 8px; font-size: 1.35rem; }
+  h1 { font-size: 2.1rem; margin: 0 0 4px; } h2 { margin: 44px 0 8px; font-size: 1.35rem; } h3 { margin: 28px 0 4px; font-size: 1.08rem; }
   img { max-width: 100%; height: auto; border-radius: 8px; display: block; margin: 16px 0; }
   figure { margin: 24px 0; } figcaption { font-size: .88rem; color: #666; }
   a { color: #2a78d6; } code, pre { font-family: ui-monospace, Menlo, monospace; font-size: .9em; }
@@ -18,8 +18,8 @@
 </head>
 <body>
 <h1>HexaSense</h1>
-<p class="sub">Adaptive triggers on an SO-101 leader arm, using nothing but its own six servos.</p>
-<p>An SO-101 <em>leader</em> arm is normally a controller for another robot: you move it and a second arm copies you. Here it is a game controller instead. Its gripper is the trigger, and the gripper's servo pushes back, so each gun feels different, a bit like a PlayStation DualSense. <a href="https://github.com/SuyashMore/hexasense">Code on GitHub</a>.</p>
+<p class="sub">A robot arm as a haptic game controller, using nothing but its own servos.</p>
+<p>An SO-101 <em>leader</em> arm is normally a controller for another robot: you move it and a second arm copies you. Here it is a game controller instead. You aim by moving it, and it pushes back: the trigger resists and snaps, the wrist rumbles, and the whole arm kicks when you fire. Each gun feels different, a bit like a PlayStation DualSense with recoil. <a href="https://github.com/SuyashMore/hexasense">Code on GitHub</a>.</p>
 <img src="img/blaster.jpg" alt="Arm Blaster: a rocket launcher in first person, drones over a night city">
 
 <h2>The hardware</h2>
@@ -32,6 +32,7 @@
 <h2>How it works</h2>
 <img src="img/system.svg" alt="The leader arm talks to a Python server over USB serial; the server talks to the browser game over local HTTP">
 <p>The game runs in the browser and tells a small Python server how the current gun should feel. The server follows your finger at up to 100 times a second, right next to the motor, and decides when the shot breaks. The game fires only when it is told to, so what you feel and what happens on screen can't disagree.</p>
+<h3>The trigger</h3>
 <p>The trick is the servo's force limit. The motor is asked to sit at the rest position, and the limit decides how hard it insists. A low limit is a light spring. Raising it as you squeeze builds resistance. Dropping it suddenly is the click of a trigger breaking. Moving the target for a moment is recoil.</p>
 <img src="img/pull-cycle.svg" alt="One pull: rest, take-up, break, release">
 <img src="img/trigger-curves.svg" alt="Force curves: the pistol builds a wall then snaps; rockets, shotgun and laser stay much lighter">
@@ -44,7 +45,8 @@
 <tr><td>Helix, beam</td><td>No recoil: it stiffens as it heats, and the wrist shakes faster</td></tr>
 </table>
 <p>The automatic measures how far each tick really moved the trigger and adjusts the next one, pushing harder against a firm grip and softer in a loose one.</p>
-<p>Every gun but the beam also kicks the arm itself. Inverse kinematics finds the joint turns that raise the gun's nose from whatever pose the arm is in: the wrist snaps first and the slower shoulder follows. Each push ends after a few degrees and the joints go limp again. The game subtracts the kick from your aim. Press T in the game to tune each gun with sliders while you pull the real trigger.</p>
+<h3>The recoil</h3>
+<p>Every gun but the beam kicks the arm itself. Inverse kinematics finds the joint turns that raise the gun's nose from whatever pose the arm is in: the wrist snaps first and the slower shoulder follows. Each push ends after a few degrees and the joints go limp again. The game subtracts the kick from your aim. Press T in the game to tune each gun with sliders while you pull the real trigger.</p>
 <p>A round starts only when the arm is in its start position, shown on screen as an outline to match, and stops if the arm leaves its playing range. A servo that has gone limp to protect itself is shown in red, with the reason.</p>
 
 <h2>Keeping the motors safe</h2>
@@ -64,8 +66,11 @@
 <li><strong>Too strong.</strong> The first forces were far too much for a trigger. It only needs a little resistance.</li>
 <li><strong>A weak spring never comes home.</strong> At a force limit of 50 the trigger did not return; 60 only just managed. It is 70.</li>
 <li><strong>Recoil pulls the trigger for you.</strong> A kick could throw the trigger open far enough to look like letting go, so the ticking stopped. The trigger now has to stay open for a fifth of a second.</li>
+<li><strong>Kicks that did nothing.</strong> A servo often ignores a target that arrives while it is switched off: 8 times out of 12 in one test. Sending the target again after the power fixed it.</li>
+<li><strong>Kicks that came late.</strong> The servos ramp up gently by default, which took about 55 ms before anything moved. Without the ramp it is about 24 ms.</li>
+<li><strong>Recoil in the wrong direction.</strong> Turning only the wrist and elbow pushed the gun forward as it rose. That is why the recoil uses inverse kinematics.</li>
 </ul>
-<p><strong>Still open:</strong> the 3D version and its new trigger logic have been played for a few rounds on one real arm. The arm recoil has been measured and played with on it. Driving every motor at once pulls the 5 V supply down (to 4.1 V once), so the motors now share a power budget.</p>
+<p><strong>Still open:</strong> it has been played on one real arm only. The motors have also reported short dips of the 5 V supply, to 4.1 V, once while none of them was working. The cause is unknown; the motors share a power budget to keep their own part of it small.</p>
 
 <h2>The game</h2>
 <p><strong>Arm Blaster</strong> is a first-person shooter made with three.js. Swing and lift the arm to aim, squeeze to shoot, and hold a landing pad against drones. Shooting the floating bubbles gives you other guns.</p>

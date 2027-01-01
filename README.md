@@ -1,6 +1,6 @@
 # HexaSense
 
-PlayStation-style haptic triggers on an SO-101 leader arm, with a first-person 3D shooter to use them.
+HexaSense turns an SO-101 leader arm into a haptic game controller. You aim by moving the arm, and its own servos push back: the trigger resists and snaps, the wrist rumbles, and the whole arm kicks when you fire. No extra hardware.
 
 **[How it works, with diagrams](https://suyashmore.github.io/hexasense/)**
 
@@ -8,7 +8,15 @@ PlayStation-style haptic triggers on an SO-101 leader arm, with a first-person 3
 
 **Arm Blaster** runs in the browser with [three.js](https://threejs.org): aim by moving the arm, shoot by squeezing the gripper, and hold a rooftop landing pad against drones. The five guns are modelled in code, and the trigger on screen moves with the real one.
 
-The haptics use only the arm's own Feetech STS3215 servos: the gripper motor is the trigger, wrist roll adds the rumble, and the shoulder, elbow and wrist-flex motors kick the whole gun: inverse kinematics picks the joint turns that make its nose rise.
+## What you feel
+
+| Effect | Motors | How it works |
+|---|---|---|
+| Trigger | Gripper | A light spring, rising resistance, a snap as the shot breaks, a tick for every bullet |
+| Rumble | Wrist roll | A small shake for beams, blasts and hits |
+| Recoil | Shoulder, elbow, wrist flex | Inverse kinematics finds the joint turns that throw the gun's nose up from the pose you are holding |
+
+The base motor is never powered. All six joints are read, for aiming.
 
 ## How it works
 
@@ -16,9 +24,11 @@ The haptics use only the arm's own Feetech STS3215 servos: the gripper motor is 
 
 The motor side follows the finger and decides when a shot breaks; the game fires when told, so what you feel and what happens can't disagree.
 
-The gripper servo is asked to sit at its rest position, and its force limit decides how hard it insists: a light spring, rising resistance, a sudden drop for the click, and a brief move of the target for recoil.
+**Trigger.** The gripper servo is asked to sit at its rest position, and its force limit decides how hard it insists. Changing that limit as you squeeze makes the resistance, the wall and the snap.
 
 ![Trigger force curves](docs/img/trigger-curves.svg)
+
+**Recoil.** The joints are limp while you aim. Each shot powers them for a fraction of a second, they stop after a few degrees, and your hand brings the gun back. The game takes the kick out of your aim.
 
 ## Safety
 
@@ -61,7 +71,7 @@ Then open http://localhost:8790. Without an arm, the game still runs on the keyb
 | R, `[`, `]` | Recentre, aim speed |
 | P | Pause |
 
-Each server run records the session to `runs/arm_blaster_log.jsonl`, overwriting the last one, for debugging trigger behaviour.
+Each server run records the session to `runs/arm_blaster_log.jsonl`, overwriting the last one, for debugging the haptics.
 
 ## Code
 
@@ -79,4 +89,4 @@ Tests run without an arm: `python -m unittest discover tests`. Redraw the diagra
 
 ## Status
 
-Work in progress. The 3D version and its new trigger logic have been played for a few rounds on one real arm. The arm recoil has been measured and played with on it.
+Work in progress. It has been played for several rounds, on one real arm.

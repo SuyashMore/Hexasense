@@ -97,7 +97,7 @@ function pad() {
 export function buildWorld(scene) {
   scene.fog = new THREE.FogExp2(0x1c1126, 0.0062);
   const dome = sky(), city = buildings();
-  scene.add(dome, city, pad(), sign("HEXASENSE", "ADAPTIVE TRIGGERS", "#27d8ff", -30, 9.5, -52, 19, 0.5), sign("NOODLES", "OPEN 24 HOURS", "#ff2f7d", 33, 7, -50, 13, -0.55), sign("SERVO & SONS", "TORQUE YOU CAN TRUST", "#ffa02e", 9, 9, -64, 15, -0.1));
+  scene.add(dome, city, pad(), sign("HEXASENSE", "FULL-ARM HAPTICS", "#27d8ff", -30, 9.5, -52, 19, 0.5), sign("NOODLES", "OPEN 24 HOURS", "#ff2f7d", 33, 7, -50, 13, -0.55), sign("SERVO & SONS", "TORQUE YOU CAN TRUST", "#ffa02e", 9, 9, -64, 15, -0.1));
   scene.add(new THREE.HemisphereLight(0x8fa8e8, 0x40202e, 0.7));
   const moon = new THREE.DirectionalLight(0xb9ccff, 1.7); moon.position.set(-5, 9, 3); scene.add(moon);
   const neon = new THREE.DirectionalLight(0xff4f96, 1.1); neon.position.set(8, 2, -3); scene.add(neon);
