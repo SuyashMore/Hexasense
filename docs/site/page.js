@@ -45,7 +45,7 @@ for (let i = 0; i < 12; i++) { const fired = [2, 5, 6, 11].includes(i); $("ignor
 // ---- the drawings ----
 async function start() {
   if (!works) throw Error("no WebGL 2");
-  const [arm, guns, curves] = await Promise.all([loadArm(), loadGuns(), fetch("site/curves.json").then(r => r.json()), document.fonts?.load('600 40px "Outfit"', "HexaSense").catch(() => 0)]);
+  const [arm, guns, curves] = await Promise.all([loadArm(), loadGuns(), fetch("site/curves.json", { cache: "no-cache" }).then(r => r.json()), document.fonts?.load('600 40px "Outfit"', "HexaSense").catch(() => 0)]);
 
   // the film
   let t = 0.2, playing = !calm, only = null;
