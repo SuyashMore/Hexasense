@@ -125,6 +125,10 @@ Tests run without an arm: `python -m unittest discover tests`. Redraw the diagra
 
 Work in progress. It has been played for several rounds, on one real arm.
 
+## Licence
+
+[MIT](LICENSE). Two parts keep their own: three.js in `hexasense/web/three/` (MIT, its authors), and the arm drawing data in `docs/site/arm.*`, made from TheRobotStudio's model below (Apache 2.0).
+
 The arm in the drawings is made from TheRobotStudio's [SO-101 model](https://github.com/TheRobotStudio/SO-ARM100) (Apache 2.0).
 
 A hobby project, not affiliated with Sony. PlayStation and DualSense are trademarks of Sony.

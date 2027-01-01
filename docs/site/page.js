@@ -43,11 +43,13 @@ for (const d of document.querySelectorAll("#dials .card")) {
 
 // ---- the real arm: one clip for each behaviour, playing by itself while on screen ----
 {
-  const v = $("clip"), CLIPS = { sidearm: "Sidearm", automatic: "Sub machine gun", beam: "Beam", shotgun: "Shotgun", rockets: "Rockets" }; let seenIt = false;
+  const v = $("clip"), CLIPS = { sidearm: "Sidearm", automatic: "Sub machine gun", beam: "Beam", shotgun: "Shotgun", rockets: "Rockets" }, order = Object.keys(CLIPS); let seenIt = false, now = 0;
   const play = () => { if (seenIt && !calm) v.play().catch(() => 0); };
-  const pick = k => { v.poster = `img/real-${k}.jpg`; v.src = `img/real-${k}.mp4`; [...$("clips").children].forEach((b, i) => b.setAttribute("aria-pressed", Object.keys(CLIPS)[i] === k)); };
-  for (const [k, name] of Object.entries(CLIPS)) { const b = document.createElement("button"); b.textContent = name; b.onclick = () => { pick(k); v.play().catch(() => 0); }; $("clips").append(b); }
-  v.muted = true; pick("automatic"); new IntersectionObserver(([e]) => { seenIt = e.isIntersecting; if (seenIt) play(); else v.pause(); }, { threshold: 0.35 }).observe(v);
+  const pick = k => { now = order.indexOf(k); v.poster = `img/real-${k}.jpg`; v.src = `img/real-${k}.mp4`; [...$("clips").children].forEach((b, i) => { b.setAttribute("aria-pressed", i === now); b.lastChild.style.transform = "scaleX(0)"; }); };
+  for (const [k, name] of Object.entries(CLIPS)) { const b = document.createElement("button"); b.textContent = name; b.append(document.createElement("i")); b.onclick = () => { pick(k); v.play().catch(() => 0); }; $("clips").append(b); }
+  v.onended = () => { if (!calm) { pick(order[(now + 1) % order.length]); play(); } };
+  picture(v, () => { $("clips").children[now].lastChild.style.transform = `scaleX(${v.duration ? v.currentTime / v.duration : 0})`; });
+  v.muted = true; pick(order[0]); new IntersectionObserver(([e]) => { seenIt = e.isIntersecting; if (seenIt) play(); else v.pause(); }, { threshold: 0.35 }).observe(v);
 }
 
 // ---- the drawings ----
@@ -56,24 +58,24 @@ async function start() {
   const [arm, guns, curves] = await Promise.all([loadArm(), loadGuns(), fetch("site/curves.json", { cache: "no-cache" }).then(r => r.json()), document.fonts?.load('600 40px "Outfit"', "HexaSense").catch(() => 0)]);
 
   // the film
-  let t = 0.2, playing = !calm, only = null;
+  let t = 0.2, playing = !calm;
   const COLORS = ["#1b1d22", "#ff5a1f", "#ff5a1f", "#7a4dff", "#0a84ff", "#1b1d22"], STILL = [1.3, 4.5, 7.3, 9.8, 11.75, 15];
   const reel = picture($("film"), (g, dt) => {
-    if (playing) { t += dt; if (only !== null && t >= BEATS[only].to) t = BEATS[only].from; t %= LENGTH; }
+    if (playing) { t = (t + dt) % LENGTH; }
     film(g, arm, t); const now = BEATS.findIndex(b => t < b.to);
     if ($("note").textContent !== BEATS[now].note) $("note").textContent = BEATS[now].note;
     buttons.forEach((b, i) => { b.setAttribute("aria-pressed", i === now); b.lastChild.style.transform = `scaleX(${i === now ? (t - BEATS[i].from) / (BEATS[i].to - BEATS[i].from) : 0})`; });
   });
   const buttons = BEATS.map((b, i) => { const e = document.createElement("button"); e.textContent = b.name === "HexaSense" ? "All of it" : b.name; e.style.setProperty("--c", COLORS[i]); e.append(document.createElement("i")); $("pause").before(e);
-    e.onclick = () => { only = b.name === "HexaSense" ? null : i; t = playing ? b.from : STILL[i]; reel.dirty = true; }; return e; });
+    e.onclick = () => { t = playing ? b.from : STILL[i]; reel.dirty = true; }; return e; });
   const label = () => { $("pause").textContent = playing ? "Pause" : "Play"; $("pause").setAttribute("aria-label", playing ? "Pause the animation" : "Play the animation"); };
   $("pause").onclick = () => { playing = !playing; reel.busy = playing; reel.dirty = true; label(); }; label(); if (calm) t = 4.5;
 
   // recoil
-  const KICKS = { Sidearm: [6, 3, "pistol"], "Sub machine gun": [3, 1, "rapid"], Shotgun: [9, 6, "spread"], Rockets: [12, 8, "rockets"] }, nose = $("nose"), back = $("back"), rows = {}; let since = null, rest = 1, touched = false, shown = "rockets", larger = 2.5;
+  const KICKS = { Sidearm: [6, 3, "pistol"], "Sub machine gun": [3, 1, "rapid"], Shotgun: [9, 6, "spread"], Rockets: [12, 8, "rockets"] }, nose = $("nose"), back = $("back"), rows = {}; let since = null, rest = 1, touched = false, shown = "pistol", shotOnce = false, larger = 2.5;
   for (const j of ["Shoulder", "Elbow", "Wrist"]) { const d = document.createElement("div"); d.innerHTML = `${j}<span><i></i></span><output></output>`; $("joints").append(d); rows[j] = d; }
   const view = picture($("side"), (g, dt) => {
-    if (since !== null) { since += dt / 4; if (since > 0.75) { since = null; rest = 1.6; } } else if (!calm && !touched && (rest -= dt) < 0) since = 0;
+    if (since !== null) { since += dt / 4; if (since > 0.75) { since = null; rest = 1.6; } } else if (!calm && !touched && (rest -= dt) < 0) { if (shotOnce) { const all = Object.values(KICKS); choose(all[(all.findIndex(k => k[2] === shown) + 1) % all.length]); } shoot(); }
     view.busy = since !== null; side(g, arm, { nose: +nose.value, back: +back.value }, since, 0.15, larger); gunSide(twin.g, guns, shown, { nose: +nose.value, back: +back.value }, since, 0.15, larger);
   });
   const twin = picture($("twin"), () => { view.dirty = true; });
@@ -84,9 +86,10 @@ async function start() {
     Object.values(rows).forEach((d, i) => { const v = turn[i], bar = d.querySelector("i").style; bar.left = 50 + Math.min(0, v) / 14 * 50 + "%"; bar.width = Math.abs(v) / 14 * 50 + "%"; d.querySelector("output").textContent = (v > 0.05 ? "+" : v < -0.05 ? "−" : "") + Math.abs(v).toFixed(1) + "°"; });
     for (const b of $("kicks").children) { const k = KICKS[b.textContent]; b.setAttribute("aria-pressed", k[0] === +nose.value && k[1] === +back.value); }
   };
-  const shoot = () => { since = 0; view.busy = true; };
-  for (const [name, [n, b, model]] of Object.entries(KICKS)) { const e = document.createElement("button"); e.textContent = name; e.onclick = () => { touched = true; shown = model; nose.value = n; back.value = b; readout(); shoot(); }; $("kicks").append(e); }
-  nose.value = 12; back.value = 8; nose.oninput = back.oninput = () => { touched = true; readout(); }; nose.onchange = back.onchange = shoot; $("fire").onclick = () => { touched = true; shoot(); }; readout();
+  const choose = ([n, b, model]) => { shown = model; nose.value = n; back.value = b; readout(); };
+  const shoot = () => { since = 0; shotOnce = true; view.busy = true; };
+  for (const [name, kick] of Object.entries(KICKS)) { const e = document.createElement("button"); e.textContent = name; e.onclick = () => { touched = false; choose(kick); shoot(); }; $("kicks").append(e); }
+  nose.value = 6; back.value = 3; nose.oninput = back.oninput = () => { touched = true; readout(); }; nose.onchange = back.onchange = shoot; $("fire").onclick = () => { touched = true; shoot(); }; readout();
 
   // guns
   const GUNS = { pistol: ["Kestrel", "Sidearm: free travel, a wall, then a crisp snap and one short kick."], rapid: ["Hornet", "Sub machine gun: light all the way in, then the trigger kicks back on every bullet."], spread: ["Mauler", "Shotgun: a long, heavy pull and a shove, then a small tick as it pumps."], rockets: ["Anvil", "Rockets: firm to the very end. Fires only when fully closed, with the longest kick."], laser: ["Helix", "Beam: no recoil. It stiffens as it heats, and the wrist shakes faster."] };
@@ -99,16 +102,17 @@ async function start() {
     dot = svg("path", { d: hexPath(0, 0, 9), fill: "#ff5a1f", stroke: "#fff", "stroke-width": 2 }); curve.append(dot);
   };
   const barrel = picture($("gun"), (g, dt) => {
-    time += dt; clock += dt; shot += dt; const c = curves[gun];
-    if (auto) { const q = clock % 3.6; x = q < 1.5 ? 20 * (q / 1.5) ** 1.3 : q < 2.5 ? 20 : Math.max(0, 20 - (q - 2.5) * 90); } else if (!held && x > 0) x = Math.max(0, x - dt * 130);
-    if (!held) slide.value = x; $("squeezeV").textContent = Math.round(x / 22 * 100) + "%";
+    time += dt; clock += dt; shot += dt;
+    if (auto && clock >= 3.6) { const all = Object.keys(GUNS); pick(all[(all.indexOf(gun) + 1) % all.length]); }
+    if (auto) { const q = clock; x = q < 1.5 ? 20 * (q / 1.5) ** 1.3 : q < 2.5 ? 20 : Math.max(0, 20 - (q - 2.5) * 90); } else if (!held && x > 0) x = Math.max(0, x - dt * 130);
+    const c = curves[gun]; if (!held) slide.value = x; $("squeezeV").textContent = Math.round(x / 22 * 100) + "%";
     const was = fired; fired = x >= c.at || (fired && x > c.at - 4);
     if (fired && gun !== "laser" && (!was || (gun === "rapid" && shot > 1 / 6))) { shot = 0; kick = { rapid: 0.5, rockets: 1.25, spread: 1.1 }[gun] || 1; }
     const jump = shot < 0.04 ? shot / 0.04 : Math.exp(-(shot - 0.04) / 0.11);
     gunView(g, guns, gun, { pull: clamp(x / c.at, 0, 1), kick: kick * jump, since: gun === "laser" ? 9 : shot, beam: gun === "laser" && fired ? 1 : 0, t: time });
     dot.setAttribute("transform", `translate(${X(x)} ${Y(c.force[Math.round(x * 10)])})`); barrel.busy = x > 0 || shot < 1;
   });
-  for (const [k, [name]] of Object.entries(GUNS)) { const b = document.createElement("button"); b.textContent = name; b.onclick = () => pick(k); $("guns").append(b); }
+  for (const [k, [name]] of Object.entries(GUNS)) { const b = document.createElement("button"); b.textContent = name; b.onclick = () => { auto = !calm; pick(k); }; $("guns").append(b); }
   function pick(k) { gun = k; fired = false; shot = 9; clock = 0; x = 0; [...$("guns").children].forEach((b, i) => b.setAttribute("aria-pressed", Object.keys(GUNS)[i] === k)); $("feel").textContent = GUNS[k][1]; plot(); barrel.dirty = true; }
   slide.oninput = () => { auto = false; held = true; x = +slide.value; barrel.busy = true; }; for (const e of ["change", "pointerup", "pointercancel", "blur"]) slide.addEventListener(e, () => { held = false; }); slide.addEventListener("keydown", () => { held = true; auto = false; });
   pick("pistol");

@@ -11,8 +11,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3l11.3 6.5v13L16 29 4.7 22.5v-13z' fill='none' stroke='%23ff5a1f' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap">
-<link rel="stylesheet" href="site/page.css?v=07068130">
-<script type="importmap">{ "imports": { "./site/wire.js": "./site/wire.js?v=07068130", "./site/scenes.js": "./site/scenes.js?v=07068130" } }</script>
+<link rel="stylesheet" href="site/page.css?v=b54ef560">
+<script type="importmap">{ "imports": { "./site/wire.js": "./site/wire.js?v=b54ef560", "./site/scenes.js": "./site/scenes.js?v=b54ef560" } }</script>
 </head>
 <body>
 <nav aria-label="Sections"><div>
@@ -36,7 +36,7 @@
   <h2>The real thing</h2>
   <p class="lede">Each clip plays once at real speed, then slowed down. The drawing on top comes from the arm's own readings.</p>
   <div class="picks" id="clips"></div>
-  <video id="clip" controls muted loop playsinline preload="metadata" width="1280" height="720" aria-label="A hand fires with the SO-101 arm, with labels showing which motors push. No sound."></video>
+  <video id="clip" controls muted playsinline preload="metadata" width="1280" height="720" aria-label="A hand fires with the SO-101 arm, with labels showing which motors push. No sound."></video>
   <ul class="key"><li class="k1">trigger motor pushing</li><li class="k2">arm motors kicking, motion drawn 3× larger</li><li class="k3">wrist rumbling</li></ul>
 </section>
 
@@ -144,10 +144,10 @@ python -m hexasense.game     # then open http://localhost:8790</pre>
 </section>
 
 <footer>
-  <p>The arm is drawn from TheRobotStudio's SO-101 model (Apache 2.0).</p>
+  <p><a href="https://github.com/SuyashMore/Hexasense/blob/main/LICENSE">MIT licence</a>. The arm is drawn from TheRobotStudio's SO-101 model (Apache 2.0).</p>
   <p>A hobby project, not affiliated with Sony. PlayStation and DualSense are trademarks of Sony.</p>
 </footer>
-<script type="module" src="site/page.js?v=07068130"></script>
+<script type="module" src="site/page.js?v=b54ef560"></script>
 <noscript><style>canvas, .beats, .picks { display: none }</style><p class="lede">The drawings on this page need JavaScript.</p></noscript>
 </body>
 </html>
