@@ -6,6 +6,10 @@ HexaSense turns an SO-101 leader arm into a haptic game controller. You aim by m
 
 **[Try it on the site](https://suyashmore.github.io/Hexasense/)**: fire the kicks and squeeze the triggers yourself, no arm needed.
 
+[![The real arm kicking in a player's hand, with the live trigger reading and the gameplay it controls](docs/img/real.webp)](https://suyashmore.github.io/Hexasense/#real)
+
+The real arm, its trigger reading live, and the game it is playing. The last shot is slowed 4×. [Watch the whole clip](https://suyashmore.github.io/Hexasense/#real).
+
 ![Arm Blaster](docs/img/blaster.jpg)
 
 **Arm Blaster** runs in the browser with [three.js](https://threejs.org): aim by moving the arm, shoot by squeezing the gripper, and hold a rooftop landing pad against drones. The five guns are modelled in code, and the trigger on screen moves with the real one.
